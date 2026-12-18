@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>האזור האישי | מורן אליהו</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="dash-head">
+      <div>
+        <p class="muted" style="margin:0">האזור האישי</p>
+        <h1 id="hello">שלום</h1>
+      </div>
+    </div>
+
+    <div id="pending" class="notice" hidden>
+      <h3>החשבון ממתין לאישור של מורן 🌱</h3>
+      <p style="margin:0">ברגע שהחשבון יאושר תוכלו לראות את היומן, לקבוע שיעורים ולהצטרף לקבוצות. בינתיים אפשר לעדכן את פרטי הילדים בלשונית "הילדים שלי".</p>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="book">קביעת שיעור</button>
+      <button data-tab="lessons">השיעורים שלי</button>
+      <button data-tab="updates">עדכונים מהשיעורים</button>
+      <button data-tab="groups">קבוצות</button>
+      <button data-tab="kids">הילדים שלי</button>
+    </nav>
+
+    <section class="panel" data-panel="book">
+      <div class="panel-head">
+        <h2>שעות פנויות ביומן</h2>
+        <div class="week-nav">
+          <button class="btn btn-sm btn-ghost" id="prev-week" aria-label="שבוע קודם">→</button>
+          <b id="week-label"></b>
+          <button class="btn btn-sm btn-ghost" id="next-week" aria-label="שבוע הבא">←</button>
+        </div>
+      </div>
+      <div class="legend"><span><i style="background:var(--sage)"></i>פנוי</span><span><i style="background:var(--sun)"></i>קבוצה, יש מקום</span><span><i style="background:var(--blue)"></i>רשומים אצלכם</span></div>
+      <div class="week" id="week"></div>
+    </section>
+
+    <section class="panel" data-panel="lessons">
+      <div class="panel-head"><h2>השיעורים שלי</h2></div>
+      <div id="lessons"></div>
+    </section>
+
+    <section class="panel" data-panel="updates">
+      <div class="panel-head"><h2>עדכונים מהשיעורים</h2><div class="child-pills" id="update-kids"></div></div>
+      <div id="updates"></div>
+    </section>
+
+    <section class="panel" data-panel="groups">
+      <div class="panel-head"><h2>קבוצות</h2></div>
+      <div id="groups"></div>
+    </section>
+
+    <section class="panel" data-panel="kids">
+      <div class="two-col">
+        <div>
+          <h2>הילדים שלי</h2>
+          <div class="list" id="kids-list"></div>
+        </div>
+        <div class="card">
+          <h3>להוסיף ילד/ה</h3>
+          <form class="form" id="kid-form">
+            <label>שם<input name="name" required></label>
+            <label>גן / כיתה<input name="grade"></label>
+            <label>משהו שחשוב שמורן תדע <span class="hint">לא חובה</span><textarea name="notes" style="min-height:80px"></textarea></label>
+            <button class="btn">הוספה</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="js/parent.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ניהול | מורן אליהו</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="dash-head">
+      <div>
+        <p class="muted" style="margin:0">אזור ניהול</p>
+        <h1 id="greeting">שלום, מורן</h1>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button data-tab="calendar">יומן וזמינות</button>
+      <button data-tab="parents">הורים וילדים <span class="count" id="pending-count" hidden></span></button>
+      <button data-tab="payments">תשלומים <span class="count" id="pay-count" hidden></span></button>
+      <button data-tab="notes">סיכומי שיעורים</button>
+      <button data-tab="groups">קבוצות</button>
+      <button data-tab="articles">תכנים באתר</button>
+      <button data-tab="settings">הגדרות</button>
+    </nav>
+
+    <!-- יומן -->
+    <section class="panel" data-panel="calendar">
+      <div class="panel-head">
+        <h2>היומן שלי</h2>
+        <div class="btn-row">
+          <div class="week-nav">
+            <button class="btn btn-sm btn-ghost" id="prev-week" aria-label="שבוע קודם">→</button>
+            <b id="week-label"></b>
+            <button class="btn btn-sm btn-ghost" id="next-week" aria-label="שבוע הבא">←</button>
+          </div>
+          <button class="btn btn-sm" id="add-slots">+ הוספת שעות פנויות</button>
+        </div>
+      </div>
+      <div class="legend"><span><i style="background:var(--sage)"></i>פנוי</span><span><i style="background:var(--sun)"></i>תפוס חלקית</span><span><i style="background:var(--peach)"></i>מלא</span></div>
+      <div class="week" id="week"></div>
+    </section>
+
+    <!-- הורים -->
+    <section class="panel" data-panel="parents">
+      <div id="pending-parents"></div>
+      <div class="panel-head"><h2>כל ההורים</h2><input id="parent-search" placeholder="חיפוש לפי שם, טלפון או ילד" style="max-width:300px"></div>
+      <div class="list" id="parents"></div>
+    </section>
+
+    <!-- תשלומים -->
+    <section class="panel" data-panel="payments">
+      <div class="panel-head">
+        <h2>תשלומים</h2>
+        <div class="child-pills" id="pay-filter">
+          <button class="pill active" data-f="open">לטיפול</button>
+          <button class="pill" data-f="reported">דווחו</button>
+          <button class="pill" data-f="unpaid">טרם שולמו</button>
+          <button class="pill" data-f="confirmed">שולמו</button>
+          <button class="pill" data-f="all">הכל</button>
+        </div>
+      </div>
+      <div id="payments"></div>
+    </section>
+
+    <!-- סיכומים -->
+    <section class="panel" data-panel="notes">
+      <div class="panel-head">
+        <h2>סיכומי שיעורים</h2>
+        <label style="min-width:240px">בחירת ילד/ה<select id="note-kid"></select></label>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>סיכום חדש</h3>
+          <form class="form" id="note-form">
+            <div class="form-row">
+              <label>תאריך השיעור<input type="date" name="lesson_date" required></label>
+              <label>כותרת<input name="title" placeholder="למשל: צלילי תנועות"></label>
+            </div>
+            <label>מה עשינו היום <span class="hint">שניים־שלושה משפטים, כולל התקדמות</span><textarea name="content" required style="min-height:100px" placeholder="למשל: עבדנו על הבחנה בין קמץ לפתח. נועה קראה 10 מילים חדשות בשטף!"></textarea></label>
+            <label>משימה לבית <span class="hint">לא חובה</span><textarea name="homework" style="min-height:70px" placeholder="למשל: לקרוא יחד את כרטיסיות המילים, 5 דקות ביום"></textarea></label>
+            <button class="btn">פרסום להורים</button>
+          </form>
+        </div>
+        <div>
+          <h3>היסטוריה</h3>
+          <div id="notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- קבוצות -->
+    <section class="panel" data-panel="groups">
+      <div class="panel-head"><h2>קבוצות</h2><button class="btn btn-sm" id="new-group">+ קבוצה חדשה</button></div>
+      <div id="groups"></div>
+    </section>
+
+    <!-- תכנים -->
+    <section class="panel" data-panel="articles">
+      <div class="panel-head"><h2>תכנים באתר</h2><button class="btn btn-sm" id="new-article">+ תוכן חדש</button></div>
+      <p class="muted" style="margin:0">מה שמתפרסם כאן מופיע בעמוד "תכנים" ובדף הבית, לכל מי שנכנס לאתר.</p>
+      <div class="list" id="articles"></div>
+    </section>
+
+    <!-- הגדרות -->
+    <section class="panel" data-panel="settings">
+      <div class="card" style="max-width:640px">
+        <h2>הגדרות</h2>
+        <form class="form" id="settings-form">
+          <label>מחיר לשיעור (₪)<input name="lesson_price" type="number" min="0"></label>
+          <label>קישור לתשלום בביט <span class="hint">הקישור האישי שלך לקבלת תשלום</span><input name="bit_link" type="url" dir="ltr"></label>
+          <label>קישור לתשלום בפייבוקס<input name="paybox_link" type="url" dir="ltr"></label>
+          <div class="form-row">
+            <label>טלפון <span class="hint">לא מוצג באתר</span><input name="phone" type="tel"></label>
+            <label>וואטסאפ <span class="hint">בפורמט 9725XXXXXXXX</span><input name="whatsapp" dir="ltr"></label>
+          </div>
+          <label>מייל להצגה באתר<input name="email" type="email" dir="ltr"></label>
+          <div class="form-row">
+            <label>קישור לאינסטגרם<input name="instagram" type="url" dir="ltr"></label>
+            <label>קישור לפייסבוק<input name="facebook" type="url" dir="ltr"></label>
+          </div>
+          <button class="btn">שמירה</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

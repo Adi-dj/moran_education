@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>כניסה והרשמה | מורן אליהו</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <nav class="tabs" style="margin-inline:auto">
+        <button data-tab="login">כניסה</button>
+        <button data-tab="register">הרשמה להורים</button>
+      </nav>
+
+      <section data-panel="login">
+        <h2 class="center">שמחה לראות אתכם</h2>
+        <form class="form" id="login-form">
+          <label>מייל (שם המשתמש)<input name="email" type="email" required autocomplete="username"></label>
+          <label>סיסמה<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn">כניסה</button>
+          <button type="button" class="btn-link small" id="forgot">שכחתי סיסמה</button>
+        </form>
+        <div class="demo-hint" id="demo-hint" hidden style="margin-top:1rem">
+          <b>מצב הדגמה.</b> אפשר להיכנס כ:<br>
+          מורן (ניהול): <code>moran@demo.co.il</code><br>
+          הורה רשום: <code>dana@demo.co.il</code><br>
+          סיסמה לשניהם: <code>123456</code>
+        </div>
+      </section>
+
+      <section data-panel="register">
+        <h2 class="center">הרשמה לאזור ההורים</h2>
+        <p class="muted center small">אחרי ההרשמה מורן תאשר את החשבון, ואז תוכלו לראות את היומן ולקבוע שיעורים.</p>
+        <form class="form" id="register-form">
+          <div class="form-row">
+            <label>שם מלא<input name="full_name" required autocomplete="name"></label>
+            <label>טלפון<input name="phone" type="tel" required autocomplete="tel"></label>
+          </div>
+          <label>מייל (ישמש כשם משתמש)<input name="email" type="email" required autocomplete="email"></label>
+          <label>סיסמה <span class="hint">לפחות 6 תווים</span><input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+          <fieldset style="border:1.5px dashed var(--line);border-radius:16px;padding:1rem">
+            <legend style="padding:0 .5rem;font-weight:700">הילדים</legend>
+            <div id="kids" class="form"></div>
+            <button type="button" class="btn-link small" id="add-kid" style="margin-top:.6rem">+ להוסיף ילד/ה</button>
+          </fieldset>
+          <button class="btn">הרשמה</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { renderChrome, tabs, $, formData, toast, modal, esc } from './js/ui.js';
+    import { api } from './js/api.js';
+
+    const session = await renderChrome('login');
+    if (session) location.href = session.profile.role === 'admin' ? 'admin.html' : 'parent.html';
+    tabs();
+    if (api.mode === 'demo') $('#demo-hint').hidden = false;
+
+    const kidRow = () => `<div class="form-row kid">
+        <label>שם הילד/ה<input name="kid_name" required></label>
+        <label>גן / כיתה<input name="kid_grade" placeholder="למשל: גן חובה, כיתה ב׳"></label>
+      </div>`;
+    $('#kids').innerHTML = kidRow();
+    $('#add-kid').onclick = () => $('#kids').insertAdjacentHTML('beforeend', kidRow());
+
+    $('#login-form').onsubmit = async e => {
+      e.preventDefault();
+      const btn = e.submitter; btn.disabled = true;
+      const { email, password } = formData(e.target);
+      try {
+        await api.signIn(email, password);
+        const s = await api.session();
+        location.href = s.profile.role === 'admin' ? 'admin.html' : 'parent.html';
+      } catch (err) { toast(err.message, 'err'); btn.disabled = false; }
+    };
+
+    $('#register-form').onsubmit = async e => {
+      e.preventDefault();
+      const btn = e.submitter; btn.disabled = true;
+      const f = formData(e.target);
+      const children = [...document.querySelectorAll('.kid')].map(k => ({
+        name: k.querySelector('[name=kid_name]').value.trim(),
+        grade: k.querySelector('[name=kid_grade]').value.trim(),
+      })).filter(k => k.name);
+      try {
+        const r = await api.signUp({ email: f.email.trim(), password: f.password, full_name: f.full_name.trim(), phone: f.phone.trim(), children });
+        if (r.needsConfirm) {
+          modal({ title: 'כמעט סיימנו!', body: `<p>שלחנו מייל אישור אל <b>${esc(f.email)}</b>. אחרי הלחיצה על הקישור במייל אפשר להיכנס.</p>`, actions: [{ label: 'הבנתי' }] });
+          btn.disabled = false;
+        } else location.href = 'parent.html';
+      } catch (err) { toast(err.message, 'err'); btn.disabled = false; }
+    };
+
+    $('#forgot').onclick = () => modal({
+      title: 'איפוס סיסמה',
+      body: `<label>המייל שאיתו נרשמתם<input id="reset-email" type="email"></label>`,
+      actions: [{ label: 'שליחת קישור לאיפוס', onClick: async el => {
+        await api.resetPassword($('#reset-email', el).value.trim());
+        toast('אם המייל רשום אצלנו, נשלח אליו קישור לאיפוס');
+      } }],
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>תכנים | מורן אליהו</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="section">
+    <div class="container" id="content"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { renderChrome, esc, paragraphs, fmtDate } from './js/ui.js';
+    import { api } from './js/api.js';
+    renderChrome('blog');
+    const box = document.getElementById('content');
+    const id = new URLSearchParams(location.search).get('id');
+
+    if (id) {
+      const a = await api.article(id);
+      if (!a) box.innerHTML = '<div class="empty">התוכן לא נמצא. <a href="blog.html">לכל התכנים</a></div>';
+      else {
+        document.title = `${a.title} | מורן אליהו`;
+        box.innerHTML = `<article class="article">
+          <a href="blog.html" class="small">→ לכל התכנים</a>
+          <div class="card-icon bg-sand" style="margin-top:1rem">${esc(a.emoji || '📝')}</div>
+          <h1>${esc(a.title)}</h1>
+          <p class="muted">${fmtDate(a.created_at)}</p>
+          ${a.summary ? `<p class="lead" style="font-size:1.2rem">${esc(a.summary)}</p>` : ''}
+          <div class="article-body">${paragraphs(a.body)}</div>
+          <div class="chalkboard" style="margin-top:3rem"><h2>רוצים שנעבוד יחד?</h2>
+            <a class="btn btn-sun" href="login.html#register">להרשמה ותיאום שיעור</a></div>
+        </article>`;
+      }
+    } else {
+      const list = await api.articles();
+      box.innerHTML = `
+        <div class="section-head"><h1>מהכיתה שלי</h1><p class="muted">מחשבות על למידה, פרויקטים שהובלתי, וטיפים קטנים להורים. כי חינוך הוא דרך חיים.</p></div>
+        ${list.length ? `<div class="cards">${list.map(a => `
+          <a class="card article-card" href="blog.html?id=${encodeURIComponent(a.id)}">
+            <div class="card-icon bg-sand">${esc(a.emoji || '📝')}</div>
+            <h3>${esc(a.title)}</h3>
+            <p class="muted">${esc(a.summary || '')}</p>
+            <span class="small muted">${fmtDate(a.created_at)}</span>
+          </a>`).join('')}</div>` : '<div class="empty">בקרוב יעלו לכאן תכנים.</div>'}`;
+    }
+  </script>
+</body>
+</html>

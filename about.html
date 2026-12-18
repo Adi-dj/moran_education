@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מי אני | מורן אליהו</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Varela+Round&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .flip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.2rem; }
+    .flip { perspective: 900px; height: 220px; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; text-align: center; }
+    .flip-inner { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
+    .flip:hover .flip-inner, .flip:focus-visible .flip-inner, .flip.on .flip-inner { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--radius); display: grid; place-items: center; padding: 1.4rem; }
+    .flip-front { font-family: var(--head); font-size: 1.35rem; color: var(--chalk); }
+    .flip-front span { display: block; font-size: 2.2rem; margin-bottom: .3rem; }
+    .flip-back { transform: rotateY(180deg); background: var(--chalk); color: var(--cream); font-size: 1rem; line-height: 1.6; }
+    .timeline-cv { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+    .timeline-cv li { background: var(--white); border-radius: 16px; padding: .9rem 1.1rem; border: 1px solid var(--line); }
+    .timeline-cv b { display: block; }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="section">
+      <div class="container about-grid">
+        <div>
+          <div class="portrait">
+            <!-- להחליף בתמונה של מורן: <img src="assets/moran.jpg" alt="מורן אליהו"> -->
+            <div><div style="font-size:3rem">🌱</div>כאן תבוא תמונה של מורן</div>
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow">נעים להכיר</span>
+          <h1>מי אני?</h1>
+          <p class="lead" style="font-size:1.2rem">אני מורן אליהו, מורה במשרד החינוך כבר יותר מ-15 שנה, עם תואר שני בחינוך מיוחד והוראה מתקנת.</p>
+          <p>לאורך השנים ליוויתי מאות ילדים: כאלה שהקריאה לא "נפתחה" להם, כאלה שהמספרים הרגישו להם כמו שפה זרה, וכאלה שפשוט היו צריכים מישהו שיאמין בהם קצת יותר. מה שלמדתי מכולם הוא שאין ילד ש"לא יכול". יש ילד שעוד לא מצאנו את הדרך שלו.</p>
+          <p class="quote">חינוך הוא לא רק למידה. הוא דרך חיים.</p>
+          <h3>מה אני מביאה איתי</h3>
+          <ul class="checklist">
+            <li>הוראה מתקנת בשפה לכיתות א׳–ט׳ ובמתמטיקה עד כיתה ו׳</li>
+            <li>קבוצות מוכנות לכיתה א׳, החל מחצי שנה לפני העלייה לכיתה</li>
+            <li>קבוצות חברתיות בגישה שלמדתי במכון תעצומות</li>
+            <li>קבוצות קטנות, עד ארבעה ילדים, כדי שכל ילד יקבל מקום</li>
+            <li>עדכון שוטף להורים אחרי כל שיעור</li>
+          </ul>
+          <a class="btn" href="login.html#register">להרשמה ותיאום שיעור</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-sand">
+      <div class="container">
+        <div class="section-head">
+          <h2>האני מאמין שלי</h2>
+          <p class="muted">געו בכרטיס כדי להפוך אותו</p>
+        </div>
+        <div class="flip-grid">
+          <button class="flip"><div class="flip-inner">
+            <div class="flip-face flip-front bg-sage"><div><span>🌱</span>כל ילד לומד אחרת</div></div>
+            <div class="flip-face flip-back">אני מתחילה מלהכיר את הילד: איך הוא חושב, ממה הוא נהנה ומה מפחיד אותו. רק אז בונים תוכנית.</div>
+          </div></button>
+          <button class="flip"><div class="flip-inner">
+            <div class="flip-face flip-front bg-peach"><div><span>💛</span>ביטחון לפני ציונים</div></div>
+            <div class="flip-face flip-back">ילד שמאמין שהוא מסוגל, לומד. הצלחות קטנות ועקביות בונות את הביטחון שמוביל לקפיצה הגדולה.</div>
+          </div></button>
+          <button class="flip"><div class="flip-inner">
+            <div class="flip-face flip-front bg-blue"><div><span>🌍</span>חינוך כדרך חיים</div></div>
+            <div class="flip-face flip-back">למידה קורית גם מחוץ למחברת: באוכל, בטבע, במשחק ובשיחה. אני מביאה את כל אלה לחדר.</div>
+          </div></button>
+          <button class="flip"><div class="flip-inner">
+            <div class="flip-face flip-front bg-sun"><div><span>🤝</span>ההורים שותפים</div></div>
+            <div class="flip-face flip-back">אחרי כל שיעור אתם מקבלים סיכום: מה עשינו, איך הלך ומה אפשר לתרגל יחד בבית.</div>
+          </div></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container two-col">
+        <div>
+          <h2>השכלה והכשרה</h2>
+          <ul class="timeline-cv">
+            <li><b>תואר ראשון בחינוך</b><span class="muted">סמינר הקיבוצים</span></li>
+            <li><b>תואר שני בחינוך מיוחד והוראה מתקנת</b><span class="muted">[מוסד הלימודים – לאמת]</span></li>
+            <li><b>לימודי הוראה מתקנת</b><span class="muted">המכללה האקדמית ספיר</span></li>
+            <li><b>הכשרה בהנחיית קבוצות חברתיות</b><span class="muted">מכון תעצומות</span></li>
+          </ul>
+        </div>
+        <div>
+          <h2>מה אומרים עליי</h2>
+          <div class="card">
+            <p class="quote" style="margin-top:0">כאן תבוא המלצה חמה של הורה.</p>
+            <p class="muted small">שם ההורה, יישוב</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { renderChrome } from './js/ui.js';
+    renderChrome('about');
+    document.querySelectorAll('.flip').forEach(f => f.onclick = () => f.classList.toggle('on'));
+  </script>
+</body>
+</html>

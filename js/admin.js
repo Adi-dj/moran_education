@@ -1,0 +1,464 @@
+import { api } from './api.js';
+import {
+  $, $$, esc, paragraphs, guard, tabs, toast, modal, confirmBox, run, formData,
+  fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, waPhone, siteUrl, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
+} from './ui.js';
+
+await guard('admin');
+const h = new Date().getHours();
+$('#greeting').textContent = `${h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : 'ערב טוב'}, מורן`;
+
+let weekStart = startOfWeek();
+let payFilter = 'open';
+let noteKid = null;
+let allKids = [];
+
+const loaders = {
+  calendar: renderWeek, parents: renderParents, payments: renderPayments,
+  notes: renderNotesTab, groups: renderGroups, articles: renderArticles, settings: renderSettings,
+};
+tabs(name => Promise.resolve().then(() => loaders[name]?.()).catch(e => toast(e.message, 'err')));
+refreshCounts();
+
+async function refreshCounts() {
+  const [parents, bookings] = await Promise.all([api.parents(), api.allBookings()]);
+  const pend = parents.filter(p => p.status === 'pending').length;
+  const rep = bookings.filter(b => b.payment_status === 'reported').length;
+  $('#pending-count').hidden = !pend; $('#pending-count').textContent = pend;
+  $('#pay-count').hidden = !rep; $('#pay-count').textContent = rep;
+}
+
+// ================= יומן =================
+
+$('#prev-week').onclick = () => { weekStart = addDays(weekStart, -7); renderWeek(); };
+$('#next-week').onclick = () => { weekStart = addDays(weekStart, 7); renderWeek(); };
+$('#add-slots').onclick = () => addSlotsModal();
+
+async function renderWeek() {
+  const end = addDays(weekStart, 7);
+  $('#week-label').innerHTML = ltr(`${fmtShort(weekStart)} – ${fmtShort(addDays(end, -2))}`);
+  const slots = await api.slotsRange(weekStart, end);
+  const now = new Date();
+  const todayIso = isoDate(now);
+
+  $('#week').innerHTML = [0, 1, 2, 3, 4, 5].map(i => {
+    const d = addDays(weekStart, i);
+    const daySlots = slots.filter(s => isoDate(s.starts_at) === isoDate(d));
+    const items = daySlots.map(s => {
+      const booked = s.bookings.filter(b => b.status === 'booked');
+      const cls = booked.length >= s.capacity ? 'full' : booked.length ? 'partial' : '';
+      const who = booked.length
+        ? (s.capacity === 1 ? esc(booked[0].child?.name) : `${booked.length}/${s.capacity} רשומים`)
+        : (s.capacity > 1 ? `קבוצה · ${s.capacity} מקומות` : 'פנוי');
+      return `<button class="slot ${cls} ${new Date(s.starts_at) < now ? 'past' : ''}" data-slot="${s.id}">
+        <b>${timeRange(s)}</b>${s.title ? esc(s.title) + '<br>' : ''}${who}</button>`;
+    }).join('');
+    return `<div class="day ${isoDate(d) === todayIso ? 'today' : ''}">
+      <h4>יום ${DAYS[i]}<span>${fmtShort(d)}</span></h4>
+      ${items || '<p class="muted small">אין שעות</p>'}
+      <button class="btn-link small" data-add="${isoDate(d)}">+ הוספה</button>
+    </div>`;
+  }).join('');
+
+  $$('#week [data-slot]').forEach(b => b.onclick = () => slotModal(slots.find(s => s.id === b.dataset.slot)));
+  $$('#week [data-add]').forEach(b => b.onclick = () => addSlotsModal(b.dataset.add));
+}
+
+function addSlotsModal(date = isoDate(new Date())) {
+  modal({
+    title: 'הוספת שעות פנויות',
+    body: `<form class="form" id="slot-form">
+      <label>תאריך<input type="date" name="date" value="${date}" required></label>
+      <div class="form-row">
+        <label>משעה<input type="time" name="from" value="15:00" required></label>
+        <label>עד שעה<input type="time" name="to" value="18:00" required></label>
+      </div>
+      <div class="form-row">
+        <label>אורך שיעור (דק׳)<input type="number" name="len" value="45" min="10" required></label>
+        <label>הפסקה בין שיעורים (דק׳)<input type="number" name="gap" value="15" min="0"></label>
+      </div>
+      <div class="form-row">
+        <label>כמה ילדים בכל שיעור<input type="number" name="cap" value="1" min="1" required></label>
+        <label>חזרה שבועית <span class="hint">מספר שבועות</span><input type="number" name="weeks" value="1" min="1" max="26"></label>
+      </div>
+      <label>כותרת <span class="hint">לא חובה, למשל "קבוצת קריאה"</span><input name="title"></label>
+      <p class="muted small" id="slot-preview"></p>
+    </form>`,
+    actions: [
+      { label: 'הוספה ליומן', onClick: async el => {
+        const list = buildSlots(formData($('#slot-form', el)));
+        if (!list.length) { toast('הטווח קצר מדי לשיעור אחד', 'err'); return false; }
+        await api.createSlots(list);
+        toast(`נוספו ${list.length} שעות פנויות`);
+        renderWeek();
+      } },
+      { label: 'ביטול', cls: 'btn-ghost' },
+    ],
+  });
+  const form = $('#slot-form');
+  const preview = () => {
+    const list = buildSlots(formData(form));
+    const perDay = list.filter(s => isoDate(s.starts_at) === isoDate(list[0]?.starts_at));
+    $('#slot-preview').textContent = list.length
+      ? `ייווצרו ${list.length} שיעורים: ${perDay.map(s => fmtTime(s.starts_at)).join(', ')}${list.length > perDay.length ? ` (בכל שבוע)` : ''}`
+      : 'הטווח קצר מדי לשיעור אחד';
+  };
+  form.oninput = preview; preview();
+}
+
+function buildSlots(f) {
+  const len = +f.len, gap = +f.gap || 0, cap = +f.cap || 1, weeks = Math.min(+f.weeks || 1, 26);
+  if (!f.date || !f.from || !f.to || len <= 0) return [];
+  const out = [];
+  for (let w = 0; w < weeks; w++) {
+    const day = addDays(new Date(`${f.date}T00:00`), w * 7);
+    const ds = isoDate(day);
+    let t = new Date(`${ds}T${f.from}`);
+    const stop = new Date(`${ds}T${f.to}`);
+    while (t.getTime() + len * 60000 <= stop.getTime()) {
+      out.push({ starts_at: t.toISOString(), duration_min: len, capacity: cap, title: f.title?.trim() || null });
+      t = new Date(t.getTime() + (len + gap) * 60000);
+    }
+  }
+  return out;
+}
+
+function slotModal(s) {
+  const booked = s.bookings.filter(b => b.status === 'booked');
+  const m = modal({
+    title: `${fmtDay(s.starts_at)}, ${timeRange(s)}`,
+    body: `
+      ${s.title ? `<p><b>${esc(s.title)}</b></p>` : ''}
+      <p class="muted">${booked.length}/${s.capacity} רשומים</p>
+      <div class="list">${booked.map(b => `
+        <div class="row"><div class="row-main"><b>${esc(b.child?.name)}</b>
+          <span class="muted small">${esc(b.parent?.full_name)} · <a href="tel:${esc(b.parent?.phone)}">${esc(b.parent?.phone)}</a></span></div>
+          <div class="btn-row"><span class="badge ${PAYMENT[b.payment_status].cls}">${PAYMENT[b.payment_status].label}</span>
+          <button class="btn btn-xs btn-ghost" data-note="${b.child_id}" data-date="${isoDate(s.starts_at)}">סיכום</button>
+          <button class="btn btn-xs btn-ghost" data-cancel="${b.id}">ביטול</button></div></div>`).join('') || '<p class="muted">אף אחד עוד לא נרשם.</p>'}
+      </div>`,
+    actions: [
+      { label: 'מחיקת השעה מהיומן', cls: 'btn-danger', onClick: async () => {
+        const msg = booked.length ? `יש ${booked.length} רשומים בשעה הזו. למחוק בכל זאת? ההורים לא יקבלו הודעה אוטומטית.` : 'למחוק את השעה מהיומן?';
+        if (!await confirmBox(msg, 'מחיקה')) return false;
+        await api.deleteSlot(s.id); toast('נמחק'); renderWeek();
+      } },
+      { label: 'סגירה', cls: 'btn-ghost' },
+    ],
+  });
+  $$('[data-cancel]', m.el).forEach(b => b.onclick = async () => {
+    if (!await confirmBox('לבטל את הרישום הזה?', 'ביטול רישום')) return;
+    await run(() => api.adminCancelBooking(b.dataset.cancel), 'הרישום בוטל');
+    m.close(); renderWeek();
+  });
+  $$('[data-note]', m.el).forEach(b => b.onclick = () => {
+    m.close(); noteKid = b.dataset.note;
+    location.hash = 'notes'; $('[data-tab=notes]').click();
+    setTimeout(() => { $('#note-form [name=lesson_date]').value = b.dataset.date; $('#note-form [name=content]').focus(); }, 300);
+  });
+}
+
+// ================= הורים =================
+
+$('#parent-search').oninput = () => renderParents();
+
+async function renderParents() {
+  const all = await api.parents();
+  const pending = all.filter(p => p.status === 'pending');
+  const q = $('#parent-search').value.trim();
+  const list = all.filter(p => p.status !== 'pending').filter(p => !q ||
+    [p.full_name, p.phone, p.email, ...p.children.map(c => c.name)].some(x => (x || '').includes(q)));
+
+  const row = (p, actions) => `<div class="row">
+    <div class="row-main">
+      <b>${esc(p.full_name)} ${p.status === 'blocked' ? '<span class="badge badge-grey">חסום</span>' : ''}</b>
+      <span class="muted small"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a> · ${esc(p.email || '')} · נרשם ${fmtShort(p.created_at)}</span>
+      <span>${p.children.map(c => `<span class="badge badge-blue">${esc(c.name)}${c.grade ? ` · ${esc(c.grade)}` : ''}</span>`).join(' ') || '<span class="muted small">אין ילדים</span>'}</span>
+    </div>
+    <div class="btn-row">${actions}</div>
+  </div>`;
+
+  $('#pending-parents').innerHTML = pending.length ? `
+    <div class="notice" style="margin-bottom:1rem"><h3 style="margin-top:0">ממתינים לאישור (${pending.length})</h3>
+      <div class="list">${pending.map(p => row(p, `
+        <button class="btn btn-sm btn-sage" data-status="approved" data-id="${p.id}">אישור</button>
+        <button class="btn btn-sm btn-ghost" data-status="blocked" data-id="${p.id}">דחייה</button>`)).join('')}</div></div>` : '';
+
+  $('#parents').innerHTML = list.map(p => row(p, `
+    ${p.children.map(c => `<button class="btn btn-xs btn-ghost" data-kid="${c.id}">סיכומים: ${esc(c.name)}</button>`).join('')}
+    ${p.status === 'approved'
+      ? `<button class="btn-link small" data-status="blocked" data-id="${p.id}">חסימה</button>`
+      : `<button class="btn-link small" data-status="approved" data-id="${p.id}">אישור</button>`}`)).join('')
+    || '<div class="empty">אין עדיין הורים רשומים.</div>';
+
+  $$('[data-panel=parents] [data-status]').forEach(b => b.onclick = async () => {
+    if (b.dataset.status === 'blocked' && !await confirmBox('לחסום את ההורה? הוא לא יוכל לקבוע שיעורים.', 'חסימה')) return;
+    await run(() => api.setParentStatus(b.dataset.id, b.dataset.status), b.dataset.status === 'approved' ? 'ההורה אושר' : 'עודכן');
+    renderParents(); refreshCounts();
+  });
+  $$('[data-panel=parents] [data-kid]').forEach(b => b.onclick = () => { noteKid = b.dataset.kid; $('[data-tab=notes]').click(); });
+}
+
+// ================= תשלומים =================
+
+$$('#pay-filter [data-f]').forEach(b => b.onclick = () => {
+  payFilter = b.dataset.f;
+  $$('#pay-filter .pill').forEach(x => x.classList.toggle('active', x === b));
+  renderPayments();
+});
+
+async function renderPayments() {
+  const all = await api.allBookings();
+  const now = new Date();
+  const list = all.filter(b => {
+    if (payFilter === 'all') return true;
+    if (payFilter === 'open') return b.payment_status === 'reported' || (b.payment_status === 'unpaid' && new Date(b.slot.starts_at) < now);
+    return b.payment_status === payFilter;
+  });
+  const total = list.reduce((s, b) => s + (+b.price || 0), 0);
+  $('#payments').innerHTML = list.length ? `
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>מועד</th><th>ילד/ה</th><th>הורה</th><th>סכום</th><th>סטטוס</th><th></th></tr></thead>
+      <tbody>${list.map(b => `<tr>
+        <td>${fmtShort(b.slot.starts_at)} ${fmtTime(b.slot.starts_at)}</td>
+        <td>${esc(b.child?.name)}</td>
+        <td>${esc(b.parent?.full_name)}<br><a class="small" href="tel:${esc(b.parent?.phone)}">${esc(b.parent?.phone)}</a></td>
+        <td>${b.price ? nis(b.price) : ''}</td>
+        <td><span class="badge ${PAYMENT[b.payment_status].cls}">${PAYMENT[b.payment_status].label}</span></td>
+        <td>${b.payment_status !== 'confirmed'
+          ? `<button class="btn btn-xs btn-sage" data-pay="${b.id}" data-to="confirmed">אישור תשלום</button>`
+          : `<button class="btn-link small" data-pay="${b.id}" data-to="unpaid">ביטול אישור</button>`}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    <p class="muted">סה״כ ברשימה: ${nis(total)}</p>`
+    : `<div class="empty">${payFilter === 'open' ? 'אין תשלומים שמחכים לטיפול 🎉' : 'אין שיעורים ברשימה הזו.'}</div>`;
+
+  $$('#payments [data-pay]').forEach(b => b.onclick = async () => {
+    await run(() => api.setPayment(b.dataset.pay, b.dataset.to), b.dataset.to === 'confirmed' ? 'התשלום אושר' : 'עודכן');
+    renderPayments(); refreshCounts();
+  });
+}
+
+// ================= סיכומי שיעורים =================
+
+async function renderNotesTab() {
+  const kids = allKids = await api.allChildren();
+  if (!kids.length) {
+    $('#note-kid').innerHTML = ''; $('#notes').innerHTML = '<div class="empty">אין עדיין ילדים רשומים.</div>';
+    return;
+  }
+  if (!noteKid || !kids.some(k => k.id === noteKid)) noteKid = kids[0].id;
+  $('#note-kid').innerHTML = kids.map(k => `<option value="${k.id}" ${k.id === noteKid ? 'selected' : ''}>${esc(k.name)} (${esc(k.parent?.full_name)})</option>`).join('');
+  const dateInput = $('#note-form [name=lesson_date]');
+  if (!dateInput.value) dateInput.value = isoDate(new Date());
+  renderNotes();
+}
+
+$('#note-kid').onchange = e => { noteKid = e.target.value; renderNotes(); };
+
+async function renderNotes() {
+  const notes = await api.notesForChild(noteKid);
+  $('#notes').innerHTML = notes.length ? `<div class="timeline">${notes.map(n => `
+    <article class="note">
+      <div class="note-head"><h4>${esc(n.title || 'סיכום שיעור')}</h4>
+        <span class="muted small">${fmtDate(n.lesson_date)} <button class="btn-link small" data-del="${n.id}">מחיקה</button></span></div>
+      <div class="note-body">${paragraphs(n.content)}</div>
+      ${n.homework ? `<div class="homework"><b>משימה לבית</b>${esc(n.homework)}</div>` : ''}
+      <button class="btn-link small" data-wa="${n.id}" style="margin-top:.5rem">💬 שליחה להורה בוואטסאפ</button>
+    </article>`).join('')}</div>` : '<div class="empty">עוד אין סיכומים לילד/ה הזה/ו.</div>';
+  $$('#notes [data-wa]').forEach(b => b.onclick = () => window.open(waLink(notes.find(n => n.id === b.dataset.wa)), '_blank', 'noopener'));
+  $$('#notes [data-del]').forEach(b => b.onclick = async () => {
+    if (!await confirmBox('למחוק את הסיכום? ההורים לא יראו אותו יותר.', 'מחיקה')) return;
+    await run(() => api.deleteNote(b.dataset.del), 'נמחק'); renderNotes();
+  });
+}
+
+$('#note-form').onsubmit = async e => {
+  e.preventDefault();
+  if (!noteKid) return;
+  const f = formData(e.target);
+  const note = { child_id: noteKid, lesson_date: f.lesson_date, title: f.title.trim() || null, content: f.content.trim(), homework: f.homework.trim() || null };
+  await run(() => api.addNote(note), 'הסיכום פורסם באזור האישי של ההורים');
+  e.target.content.value = ''; e.target.title.value = ''; e.target.homework.value = '';
+  renderNotes();
+  const kid = allKids.find(k => k.id === noteKid);
+  if (kid?.parent?.phone) modal({
+    title: 'לשלוח גם בוואטסאפ?',
+    body: `<p>הסיכום כבר מופיע באזור האישי. אפשר לשלוח ל${esc(kid.parent.full_name)} גם הודעת וואטסאפ עם הסיכום וקישור לאזור האישי.</p>`,
+    actions: [
+      { label: '💬 פתיחת וואטסאפ', cls: 'btn-sage', onClick: () => { window.open(waLink(note), '_blank', 'noopener'); } },
+      { label: 'לא עכשיו', cls: 'btn-ghost' },
+    ],
+  });
+};
+
+function waLink(n) {
+  const kid = allKids.find(k => k.id === n.child_id);
+  const first = (kid?.parent?.full_name || '').split(' ')[0];
+  const text = [
+    `היי ${first}, סיכום קצר מהשיעור של ${kid?.name} (${fmtShort(n.lesson_date)}):`,
+    n.content,
+    n.homework ? `משימה לבית: ${n.homework}` : '',
+    `כל הסיכומים נשמרים באזור האישי: ${siteUrl('parent.html#updates')}`,
+  ].filter(Boolean).join('\n\n');
+  return `https://wa.me/${waPhone(kid?.parent?.phone)}?text=${encodeURIComponent(text)}`;
+}
+
+// ================= קבוצות =================
+
+$('#new-group').onclick = () => groupModal();
+
+async function renderGroups() {
+  const groups = await api.groups();
+  const data = await Promise.all(groups.map(async g => ({ g, members: await api.groupMembers(g.id), posts: await api.groupPosts(g.id) })));
+  $('#groups').innerHTML = data.length ? `<div class="cards">${data.map(({ g, members, posts }) => {
+    const approved = members.filter(m => m.status === 'approved').length;
+    const pending = members.filter(m => m.status === 'pending').length;
+    return `<article class="card">
+      <div class="note-head"><h3 style="margin:0">${esc(g.name)}</h3>
+        <span class="badge ${g.is_open ? 'badge-sage' : 'badge-grey'}">${g.is_open ? 'פתוחה להרשמה' : 'סגורה'}</span></div>
+      ${g.schedule_text ? `<p class="muted" style="margin:.3rem 0">🗓️ ${esc(g.schedule_text)}</p>` : ''}
+      <p>${approved}${g.capacity ? `/${g.capacity}` : ''} משתתפים${pending ? ` · <b>${pending} ממתינים לאישור</b>` : ''} · ${posts.length} עדכונים</p>
+      <div class="btn-row"><button class="btn btn-sm" data-open="${g.id}">ניהול הקבוצה</button>
+        <button class="btn btn-sm btn-ghost" data-edit="${g.id}">עריכה</button></div>
+    </article>`;
+  }).join('')}</div>` : '<div class="empty">עוד אין קבוצות. אפשר ליצור את הראשונה.</div>';
+
+  $$('#groups [data-open]').forEach(b => b.onclick = () => groupManage(groups.find(g => g.id === b.dataset.open)));
+  $$('#groups [data-edit]').forEach(b => b.onclick = () => groupModal(groups.find(g => g.id === b.dataset.edit)));
+}
+
+function groupModal(g = {}) {
+  modal({
+    title: g.id ? 'עריכת קבוצה' : 'קבוצה חדשה',
+    body: `<form class="form" id="group-form">
+      <label>שם הקבוצה<input name="name" value="${esc(g.name)}" required></label>
+      <label>מועד קבוע<input name="schedule_text" value="${esc(g.schedule_text)}" placeholder="למשל: ימי שלישי 16:00–17:00"></label>
+      <label>תיאור<textarea name="description" style="min-height:90px">${esc(g.description)}</textarea></label>
+      <div class="form-row">
+        <label>מספר מקומות<input type="number" name="capacity" min="1" value="${esc(g.capacity ?? 4)}"></label>
+        <label class="inline" style="align-self:end"><input type="checkbox" name="is_open" ${g.is_open !== false ? 'checked' : ''}> פתוחה להרשמה</label>
+      </div>
+    </form>`,
+    actions: [
+      { label: 'שמירה', onClick: async el => {
+        const form = $('#group-form', el);
+        if (!form.reportValidity()) return false;
+        const f = formData(form);
+        await api.saveGroup({ ...(g.id ? { id: g.id } : {}), name: f.name.trim(), schedule_text: f.schedule_text.trim(), description: f.description.trim(), capacity: +f.capacity || null, is_open: !!f.is_open });
+        toast('נשמר'); renderGroups();
+      } },
+      ...(g.id ? [{ label: 'מחיקת הקבוצה', cls: 'btn-danger', onClick: async () => {
+        if (!await confirmBox('למחוק את הקבוצה, כולל כל העדכונים שפורסמו בה?', 'מחיקה')) return false;
+        await api.deleteGroup(g.id); toast('הקבוצה נמחקה'); renderGroups();
+      } }] : []),
+      { label: 'ביטול', cls: 'btn-ghost' },
+    ],
+  });
+}
+
+async function groupManage(g) {
+  const [members, posts, kids] = await Promise.all([api.groupMembers(g.id), api.groupPosts(g.id), api.allChildren()]);
+  const outside = kids.filter(k => !members.some(m => m.child_id === k.id));
+  const m = modal({
+    title: g.name, wide: true,
+    body: `
+      <h4>משתתפים</h4>
+      <div class="list">${members.map(x => `<div class="row">
+        <div class="row-main"><b>${esc(x.child?.name)}</b><span class="muted small">${esc(x.child?.parent?.full_name)} · ${esc(x.child?.parent?.phone)}</span></div>
+        <div class="btn-row">${x.status === 'pending'
+          ? `<span class="badge badge-sun">ממתין</span><button class="btn btn-xs btn-sage" data-approve="${x.id}">אישור</button>`
+          : '<span class="badge badge-sage">בקבוצה</span>'}
+          <button class="btn-link small" data-remove="${x.id}">הסרה</button></div></div>`).join('') || '<p class="muted">אין עדיין משתתפים.</p>'}</div>
+      ${outside.length ? `<div class="btn-row" style="margin-top:.8rem"><select id="add-member" style="width:auto">${outside.map(k => `<option value="${k.id}">${esc(k.name)} (${esc(k.parent?.full_name)})</option>`).join('')}</select>
+        <button class="btn btn-sm btn-ghost" id="add-member-btn">הוספה לקבוצה</button></div>` : ''}
+
+      <h4 style="margin-top:1.6rem">פרסום עדכון לקבוצה</h4>
+      <form class="form" id="post-form">
+        <label>כותרת<input name="title" placeholder="למשל: סיכום מפגש 4"></label>
+        <label>תוכן<textarea name="content" required></textarea></label>
+        <button class="btn btn-sm">פרסום לכל הורי הקבוצה</button>
+      </form>
+
+      <h4 style="margin-top:1.6rem">עדכונים שפורסמו</h4>
+      <div class="timeline">${posts.map(p => `<div class="note"><div class="note-head"><h4>${esc(p.title || 'עדכון')}</h4>
+        <span class="muted small">${fmtDate(p.created_at)} <button class="btn-link small" data-delpost="${p.id}">מחיקה</button></span></div>
+        <div class="note-body">${paragraphs(p.content)}</div></div>`).join('') || '<p class="muted">עוד לא פורסמו עדכונים.</p>'}</div>`,
+  });
+  const reopen = () => { m.close(); groupManage(g); renderGroups(); };
+  $$('[data-approve]', m.el).forEach(b => b.onclick = async () => { await run(() => api.setMemberStatus(b.dataset.approve, 'approved'), 'אושר'); reopen(); });
+  $$('[data-remove]', m.el).forEach(b => b.onclick = async () => {
+    if (!await confirmBox('להסיר מהקבוצה?', 'הסרה')) return;
+    await run(() => api.removeMember(b.dataset.remove), 'הוסר'); reopen();
+  });
+  $('#add-member-btn', m.el)?.addEventListener('click', async () => { await run(() => api.addGroupMember(g.id, $('#add-member', m.el).value), 'נוסף לקבוצה'); reopen(); });
+  $$('[data-delpost]', m.el).forEach(b => b.onclick = async () => {
+    if (!await confirmBox('למחוק את העדכון?', 'מחיקה')) return;
+    await run(() => api.deleteGroupPost(b.dataset.delpost), 'נמחק'); reopen();
+  });
+  $('#post-form', m.el).onsubmit = async e => {
+    e.preventDefault();
+    const f = formData(e.target);
+    await run(() => api.addGroupPost({ group_id: g.id, title: f.title.trim() || null, content: f.content.trim() }), 'העדכון פורסם');
+    reopen();
+  };
+}
+
+// ================= הגדרות =================
+
+async function renderSettings() {
+  const s = await api.getSettings();
+  const form = $('#settings-form');
+  ['lesson_price', 'bit_link', 'paybox_link', 'phone', 'whatsapp', 'email', 'instagram', 'facebook'].forEach(k => form[k].value = s[k] ?? '');
+}
+
+$('#settings-form').onsubmit = async e => {
+  e.preventDefault();
+  const f = formData(e.target);
+  f.lesson_price = f.lesson_price === '' ? null : +f.lesson_price;
+  await run(() => api.updateSettings(f), 'ההגדרות נשמרו');
+};
+
+// ================= תכנים באתר =================
+
+$('#new-article').onclick = () => articleModal();
+
+async function renderArticles() {
+  const list = await api.articles();
+  $('#articles').innerHTML = list.map(a => `<div class="row">
+    <div class="row-main"><b>${esc(a.emoji || '📝')} ${esc(a.title)}</b>
+      <span class="muted small">${fmtDate(a.created_at)} · ${a.published ? 'מפורסם' : 'טיוטה'}</span></div>
+    <div class="btn-row"><a class="btn btn-xs btn-ghost" href="blog.html?id=${encodeURIComponent(a.id)}" target="_blank">צפייה</a>
+      <button class="btn btn-xs" data-edit-art="${a.id}">עריכה</button></div></div>`).join('')
+    || '<div class="empty">עוד אין תכנים. זה המקום לכתוב על מה שקורה בכיתה, פרויקטים וטיפים להורים.</div>';
+  $$('#articles [data-edit-art]').forEach(b => b.onclick = () => articleModal(list.find(a => a.id === b.dataset.editArt)));
+}
+
+function articleModal(a = {}) {
+  modal({
+    title: a.id ? 'עריכת תוכן' : 'תוכן חדש', wide: true,
+    body: `<form class="form" id="art-form">
+      <div class="form-row" style="grid-template-columns: 90px 1fr">
+        <label>אימוג׳י<input name="emoji" value="${esc(a.emoji || '📝')}" maxlength="4"></label>
+        <label>כותרת<input name="title" value="${esc(a.title)}" required></label>
+      </div>
+      <label>תקציר <span class="hint">משפט אחד שיופיע בכרטיס</span><input name="summary" value="${esc(a.summary)}"></label>
+      <label>התוכן <span class="hint">שורה ריקה מתחילה פסקה חדשה</span><textarea name="body" style="min-height:260px" required>${esc(a.body)}</textarea></label>
+      <label class="inline"><input type="checkbox" name="published" ${a.published !== false ? 'checked' : ''}> לפרסם באתר (בלי סימון, נשמר כטיוטה)</label>
+    </form>`,
+    actions: [
+      { label: 'שמירה', onClick: async el => {
+        const form = $('#art-form', el);
+        if (!form.reportValidity()) return false;
+        const f = formData(form);
+        await api.saveArticle({ ...(a.id ? { id: a.id } : {}), emoji: f.emoji.trim() || null, title: f.title.trim(), summary: f.summary.trim() || null, body: f.body.trim(), published: !!f.published });
+        toast('נשמר'); renderArticles();
+      } },
+      ...(a.id ? [{ label: 'מחיקה', cls: 'btn-danger', onClick: async () => {
+        if (!await confirmBox('למחוק את התוכן מהאתר?', 'מחיקה')) return false;
+        await api.deleteArticle(a.id); toast('נמחק'); renderArticles();
+      } }] : []),
+      { label: 'ביטול', cls: 'btn-ghost' },
+    ],
+  });
+}
