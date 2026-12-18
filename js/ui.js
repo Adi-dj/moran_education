@@ -6,6 +6,25 @@ export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// אייקונים לתכנים (במקום אימוג׳י). המפתח נשמר בשדה emoji של התוכן.
+const SVG = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const ICONS = {
+  sprout: { label: 'נבט', svg: SVG('<path d="M16 27V15"/><path d="M16 17c0-5-3.5-8-9-8 0 5 3.5 8 9 8z"/><path d="M16 14c0-4.5 3-7.5 8.5-7.5 0 4.5-3 7.5-8.5 7.5z"/><path d="M9 27h14"/>') },
+  tree: { label: 'עץ', svg: SVG('<path d="M16 28V17"/><path d="M16 21l-4-3M16 19l4-3"/><path d="M10.5 22a6 6 0 0 1-1.8-11.3A7.5 7.5 0 0 1 23.3 10.7 6 6 0 0 1 21.5 22z"/>') },
+  leaf: { label: 'עלה', svg: SVG('<path d="M7 25C7 14 14 7 26 6c0 12-7 19-17 19z"/><path d="M7 25L19 13"/>') },
+  book: { label: 'ספר', svg: SVG('<path d="M16 9c-3-2-7-2.5-11-2v17c4-.5 8 0 11 2 3-2 7-2.5 11-2V7c-4-.5-8 0-11 2z"/><path d="M16 9v17"/>') },
+  pencil: { label: 'עיפרון', svg: SVG('<path d="M20.5 6.5l5 5L12 25l-6 1 1-6z"/><path d="M18 9l5 5"/>') },
+  puzzle: { label: 'משחק', svg: SVG('<path d="M7 7h6a2.5 2.5 0 1 1 5 0h7v7a2.5 2.5 0 1 0 0 5v6h-7a2.5 2.5 0 1 0-5 0H7v-6a2.5 2.5 0 1 1 0-5z"/>') },
+  carrot: { label: 'מטבח', svg: SVG('<path d="M19 13L7 26l3-13a5 5 0 0 1 9 0z"/><path d="M19 13c1-3 3.5-5 7-5M19 13c0-3 1-6 3-8M19 13c3 0 5.5 1 7 3"/><path d="M10 17l2 1M9 21l2 1"/>') },
+  sun: { label: 'שמש', svg: SVG('<circle cx="16" cy="16" r="5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2 2M22.5 22.5l2 2M24.5 7.5l-2 2M9.5 22.5l-2 2"/>') },
+  chat: { label: 'שיחה', svg: SVG('<path d="M5 8h15v10H11l-4 3.5V18H5z"/><path d="M20 12h7v10h-2v3l-3.5-3H14v-4"/>') },
+  heart: { label: 'לב', svg: SVG('<path d="M16 26s-10-6-10-13a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z"/>') },
+};
+// תכנים ישנים עם אימוג׳י מקבלים אייקון מתאים, וכל השאר נבט.
+const LEGACY = { '🎲': 'puzzle', '🧩': 'puzzle', '🥕': 'carrot', '📖': 'book', '📚': 'book', '✏️': 'pencil', '📝': 'pencil', '☀️': 'sun', '🌱': 'sprout', '🌳': 'tree', '🍃': 'leaf', '❤️': 'heart', '💬': 'chat' };
+export const iconKey = k => ICONS[k] ? k : (LEGACY[k] || 'sprout');
+export const articleIcon = k => ICONS[iconKey(k)].svg;
+
 export const paragraphs = s => esc(s).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
 export const fmtDay = d => new Date(d).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' });

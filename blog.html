@@ -19,7 +19,7 @@
   <footer id="site-footer"></footer>
 
   <script type="module">
-    import { renderChrome, esc, paragraphs, fmtDate } from './js/ui.js';
+    import { renderChrome, esc, paragraphs, fmtDate, articleIcon } from './js/ui.js';
     import { api } from './js/api.js';
     renderChrome('blog');
     const box = document.getElementById('content');
@@ -32,7 +32,7 @@
         document.title = `${a.title} | מורן אליהו`;
         box.innerHTML = `<article class="article">
           <a href="blog.html" class="small">→ לכל התכנים</a>
-          <div class="card-icon bg-sand" style="margin-top:1rem">${esc(a.emoji || '📝')}</div>
+          <div class="card-icon bg-sand" style="margin-top:1rem">${articleIcon(a.emoji)}</div>
           <h1>${esc(a.title)}</h1>
           <p class="muted">${fmtDate(a.created_at)}</p>
           ${a.summary ? `<p class="lead" style="font-size:1.2rem">${esc(a.summary)}</p>` : ''}
@@ -47,7 +47,7 @@
         <div class="section-head"><h1>מהכיתה שלי</h1><p class="muted">מחשבות על למידה, פרויקטים שהובלתי, וטיפים קטנים להורים. כי חינוך הוא דרך חיים.</p></div>
         ${list.length ? `<div class="cards">${list.map(a => `
           <a class="card article-card" href="blog.html?id=${encodeURIComponent(a.id)}">
-            <div class="card-icon bg-sand">${esc(a.emoji || '📝')}</div>
+            <div class="card-icon bg-sand">${articleIcon(a.emoji)}</div>
             <h3>${esc(a.title)}</h3>
             <p class="muted">${esc(a.summary || '')}</p>
             <span class="small muted">${fmtDate(a.created_at)}</span>

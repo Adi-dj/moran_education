@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import {
-  $, $$, esc, paragraphs, guard, tabs, toast, modal, confirmBox, run, formData,
+  $, $$, esc, paragraphs, ICONS, iconKey, articleIcon, guard, tabs, toast, modal, confirmBox, run, formData,
   fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, waPhone, siteUrl, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
 } from './ui.js';
 
@@ -426,7 +426,7 @@ $('#new-article').onclick = () => articleModal();
 async function renderArticles() {
   const list = await api.articles();
   $('#articles').innerHTML = list.map(a => `<div class="row">
-    <div class="row-main"><b>${esc(a.emoji || '📝')} ${esc(a.title)}</b>
+    <div class="row-main"><b class="with-icon"><span class="mini-icon">${articleIcon(a.emoji)}</span>${esc(a.title)}</b>
       <span class="muted small">${fmtDate(a.created_at)} · ${a.published ? 'מפורסם' : 'טיוטה'}</span></div>
     <div class="btn-row"><a class="btn btn-xs btn-ghost" href="blog.html?id=${encodeURIComponent(a.id)}" target="_blank">צפייה</a>
       <button class="btn btn-xs" data-edit-art="${a.id}">עריכה</button></div></div>`).join('')
@@ -438,10 +438,10 @@ function articleModal(a = {}) {
   modal({
     title: a.id ? 'עריכת תוכן' : 'תוכן חדש', wide: true,
     body: `<form class="form" id="art-form">
-      <div class="form-row" style="grid-template-columns: 90px 1fr">
-        <label>אימוג׳י<input name="emoji" value="${esc(a.emoji || '📝')}" maxlength="4"></label>
-        <label>כותרת<input name="title" value="${esc(a.title)}" required></label>
-      </div>
+      <label>כותרת<input name="title" value="${esc(a.title)}" required></label>
+      <div><span class="field-label">אייקון</span>
+        <div class="icon-picker">${Object.entries(ICONS).map(([k, ic]) => `<label title="${ic.label}">
+          <input type="radio" name="emoji" value="${k}" ${iconKey(a.emoji) === k ? 'checked' : ''}><span class="card-icon bg-sand">${ic.svg}</span></label>`).join('')}</div></div>
       <label>תקציר <span class="hint">משפט אחד שיופיע בכרטיס</span><input name="summary" value="${esc(a.summary)}"></label>
       <label>התוכן <span class="hint">שורה ריקה מתחילה פסקה חדשה</span><textarea name="body" style="min-height:260px" required>${esc(a.body)}</textarea></label>
       <label class="inline"><input type="checkbox" name="published" ${a.published !== false ? 'checked' : ''}> לפרסם באתר (בלי סימון, נשמר כטיוטה)</label>
@@ -451,7 +451,7 @@ function articleModal(a = {}) {
         const form = $('#art-form', el);
         if (!form.reportValidity()) return false;
         const f = formData(form);
-        await api.saveArticle({ ...(a.id ? { id: a.id } : {}), emoji: f.emoji.trim() || null, title: f.title.trim(), summary: f.summary.trim() || null, body: f.body.trim(), published: !!f.published });
+        await api.saveArticle({ ...(a.id ? { id: a.id } : {}), emoji: f.emoji || 'sprout', title: f.title.trim(), summary: f.summary.trim() || null, body: f.body.trim(), published: !!f.published });
         toast('נשמר'); renderArticles();
       } },
       ...(a.id ? [{ label: 'מחיקה', cls: 'btn-danger', onClick: async () => {
