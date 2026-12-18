@@ -122,12 +122,12 @@
   <footer id="site-footer"></footer>
 
   <script type="module">
-    import { renderChrome, esc, articleIcon } from './js/ui.js';
+    import { renderChrome, esc, articleIcon, waPhone } from './js/ui.js';
     import { api } from './js/api.js';
     renderChrome('home');
     const s = await api.getSettings().catch(() => ({}));
     const box = document.getElementById('contact-btns');
-    if (s.whatsapp) box.insertAdjacentHTML('beforeend', `<a class="btn btn-sage" href="https://wa.me/${esc(s.whatsapp)}" target="_blank" rel="noopener">לכתוב בוואטסאפ</a>`);
+    if (s.whatsapp) box.insertAdjacentHTML('beforeend', `<a class="btn btn-sage" href="https://wa.me/${waPhone(s.whatsapp)}" target="_blank" rel="noopener">לכתוב בוואטסאפ</a>`);
     if (s.email) box.insertAdjacentHTML('beforeend', `<a class="btn btn-ghost" style="color:var(--cream);border-color:var(--cream)" href="mailto:${esc(s.email)}">לשלוח מייל</a>`);
     const arts = (await api.articles().catch(() => [])).slice(0, 3);
     if (arts.length) {

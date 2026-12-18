@@ -170,7 +170,7 @@ export async function renderChrome(active) {
       <div class="container footer-row">
         <div><b>מורן אליהו</b><br><span class="muted">הוראה מתקנת · קבוצות קטנות · מוכנות לכיתה א׳</span></div>
         <div class="footer-contact">
-          ${s.whatsapp ? `<a href="https://wa.me/${esc(s.whatsapp)}" target="_blank" rel="noopener">💬 וואטסאפ</a>` : ''}
+          ${s.whatsapp ? `<a href="https://wa.me/${waPhone(s.whatsapp)}" target="_blank" rel="noopener">💬 וואטסאפ</a>` : ''}
           ${s.email ? `<a href="mailto:${esc(s.email)}">✉️ ${esc(s.email)}</a>` : ''}
           ${s.instagram ? `<a href="${esc(s.instagram)}" target="_blank" rel="noopener">📷 אינסטגרם</a>` : ''}
           ${s.facebook ? `<a href="${esc(s.facebook)}" target="_blank" rel="noopener">👍 פייסבוק</a>` : ''}
