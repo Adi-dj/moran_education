@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, CONTACT_DEFAULTS } from './config.js';
 const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -55,7 +55,9 @@ export const api = {
 
   // ---- הגדרות (פומבי) ----
   async getSettings() {
-    return ok(await sb.from('settings').select('*').eq('id', 1).maybeSingle()) || {};
+    const s = ok(await sb.from('settings').select('*').eq('id', 1).maybeSingle()) || {};
+    for (const [k, v] of Object.entries(CONTACT_DEFAULTS)) if (!s[k] && v) s[k] = v;
+    return s;
   },
   async updateSettings(s) { ok(await sb.from('settings').update(s).eq('id', 1)); },
 

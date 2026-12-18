@@ -120,7 +120,7 @@
         <div class="chalkboard">
           <div class="bulb" aria-hidden="true">💡</div>
           <h2>רוצים לשמוע עוד?</h2>
-          <p>אפשר להירשם ולתאם שיעור באתר, או פשוט לכתוב לי ונדבר.</p>
+          <p>אפשר להירשם ולתאם שיעור באתר, לשלוח לי הודעה בוואטסאפ או במייל, או לבקר אותי ברשתות.</p>
           <div class="btn-row" style="justify-content:center" id="contact-btns">
             <a class="btn btn-sun" href="login.html#register">להרשמה</a>
           </div>
@@ -137,8 +137,12 @@
     renderChrome('home');
     const s = await api.getSettings().catch(() => ({}));
     const box = document.getElementById('contact-btns');
-    if (s.whatsapp) box.insertAdjacentHTML('beforeend', `<a class="btn btn-sage" href="https://wa.me/${waPhone(s.whatsapp)}" target="_blank" rel="noopener">לכתוב בוואטסאפ</a>`);
-    if (s.email) box.insertAdjacentHTML('beforeend', `<a class="btn btn-ghost" style="color:var(--cream);border-color:var(--cream)" href="mailto:${esc(s.email)}">לשלוח מייל</a>`);
+    const light = 'style="color:var(--cream);border-color:var(--cream)"';
+    const ext = 'target="_blank" rel="noopener"';
+    if (s.whatsapp) box.insertAdjacentHTML('beforeend', `<a class="btn btn-sage" href="https://wa.me/${waPhone(s.whatsapp)}" ${ext}>שליחת וואטסאפ</a>`);
+    if (s.email) box.insertAdjacentHTML('beforeend', `<a class="btn btn-peach" href="mailto:${esc(s.email)}">שליחת מייל</a>`);
+    if (s.facebook) box.insertAdjacentHTML('beforeend', `<a class="btn btn-ghost" ${light} href="${esc(s.facebook)}" ${ext}>לעמוד הפייסבוק</a>`);
+    if (s.instagram) box.insertAdjacentHTML('beforeend', `<a class="btn btn-ghost" ${light} href="${esc(s.instagram)}" ${ext}>לאינסטגרם</a>`);
     const arts = (await api.articles().catch(() => [])).slice(0, 3);
     if (arts.length) {
       document.getElementById('latest').hidden = false;
