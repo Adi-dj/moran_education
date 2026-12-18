@@ -92,7 +92,7 @@ img { max-width: 100%; display: block; }
 .hero p.lead { font-size: 1.2rem; color: var(--muted); max-width: 34em; }
 .hero-art { position: relative; }
 .hero-photo { border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%; overflow: hidden; aspect-ratio: 1.15; box-shadow: var(--shadow); border: 10px solid var(--white); }
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
 .cushion { position: absolute; border-radius: 50%; z-index: -1; }
 .c1 { width: 140px; height: 140px; background: var(--sage); top: -20px; left: -30px; }
 .c2 { width: 110px; height: 110px; background: var(--peach); bottom: -10px; right: -20px; }
