@@ -109,7 +109,8 @@ img { max-width: 100%; display: block; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.4rem; }
 .card { background: var(--white); border-radius: var(--radius); padding: 1.6rem; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .card h3 { margin-top: .4rem; }
-.card-icon { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 1.7rem; }
+.card-icon { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 1.7rem; color: var(--chalk); }
+.card-icon svg { width: 34px; height: 34px; }
 .bg-sage { background: var(--sage); } .bg-peach { background: var(--peach); } .bg-blue { background: var(--blue); } .bg-sun { background: var(--sun); }
 
 .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.4rem; }

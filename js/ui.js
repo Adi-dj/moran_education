@@ -126,7 +126,7 @@ export async function renderChrome(active) {
           <svg viewBox="0 0 40 40"><circle cx="20" cy="17" r="11" fill="var(--sun)"/><rect x="15" y="27" width="10" height="7" rx="2" fill="var(--chalk)"/>
           <path d="M16 17l3 3 5-6" stroke="var(--chalk)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
-        <span><b>מורן אליהו</b><small>הוראה מתקנת ומוכנות לכיתה א׳</small></span>
+        <span><b>מורן אליהו</b><small>הוראה בדרך מותאמת</small></span>
       </a>
       <button class="menu-toggle" aria-label="תפריט" aria-expanded="false">☰</button>
       <nav class="main-nav">
