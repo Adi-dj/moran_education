@@ -4,13 +4,22 @@ const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/su
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const MESSAGES = {
-  'Invalid login credentials': 'מייל או סיסמה שגויים',
-  'User already registered': 'כבר קיים חשבון עם המייל הזה',
-  'Email not confirmed': 'צריך לאשר את המייל לפני הכניסה (בדקו את תיבת הדואר)',
-  'Password should be at least 6 characters': 'הסיסמה צריכה להיות לפחות 6 תווים',
+  'invalid login credentials': 'מייל או סיסמה שגויים',
+  'user already registered': 'כבר קיים חשבון עם המייל הזה. אפשר להיכנס בלשונית "כניסה"',
+  'email not confirmed': 'צריך לאשר את המייל לפני הכניסה (בדקו את תיבת הדואר, גם בספאם)',
+  'password should be at least 6 characters': 'הסיסמה צריכה להיות לפחות 6 תווים',
+  'email rate limit exceeded': 'נשלחו יותר מדי מיילים בזמן קצר. נסו שוב בעוד שעה, או פנו למורן',
+  'over_email_send_rate_limit': 'נשלחו יותר מדי מיילים בזמן קצר. נסו שוב בעוד שעה, או פנו למורן',
+  'unable to validate email address: invalid format': 'כתובת המייל לא תקינה',
+  'failed to fetch': 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב',
 };
 function ok({ data, error }) {
-  if (error) throw new Error(MESSAGES[error.message] || error.message);
+  if (error) {
+    const key = String(error.message || '').toLowerCase();
+    const hit = MESSAGES[key] || MESSAGES[String(error.code || '').toLowerCase()]
+      || Object.entries(MESSAGES).find(([k]) => key.includes(k))?.[1];
+    throw new Error(hit || error.message);
+  }
   return data;
 }
 async function uid() {
