@@ -274,6 +274,12 @@ begin
   where id = p_booking and parent_id = auth.uid() and payment_status = 'unpaid';
 end $$;
 
+-- הרשאות גישה לטבלאות (ההגנה בפועל היא בכללי ה-RLS למעלה).
+-- כתוב במפורש, כדי שיעבוד גם אם בפרויקט כובתה הגדרת "Grant API access to new tables automatically".
+grant usage on schema public to anon, authenticated;
+grant select on public.articles, public.settings to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
 grant execute on function public.available_slots(timestamptz, timestamptz) to authenticated;
 grant execute on function public.book_slot(uuid, uuid) to authenticated;
 grant execute on function public.cancel_booking(uuid) to authenticated;
