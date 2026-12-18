@@ -124,6 +124,8 @@ img { max-width: 100%; display: block; }
 .quote { font-family: var(--head); font-size: 1.35rem; border-inline-start: 5px solid var(--peach); padding-inline-start: 1.2rem; color: var(--chalk); margin: 1.5rem 0; }
 
 .about-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 3rem; align-items: start; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 22% 50%; display: block; }
+.portrait:has(img) { padding: 0; }
 .portrait { border-radius: var(--radius); overflow: hidden; border: 10px solid var(--white); box-shadow: var(--shadow); background: var(--wood); aspect-ratio: 4/5; display: grid; place-items: center; color: var(--muted); text-align: center; padding: 1rem; }
 .checklist { list-style: none; padding: 0; margin: 0 0 1em; }
 .checklist li { padding-inline-start: 2rem; position: relative; margin-bottom: .5rem; }
