@@ -59,6 +59,52 @@ export function startOfWeek(d = new Date()) {
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
+// יומן לבחירת טווח תאריכים: לחיצה ראשונה = התחלה, לחיצה שנייה = סיום.
+// כותב את הערכים לשני שדות נסתרים בשמות startName / endName (בפורמט YYYY-MM-DD).
+export function rangeCalendar(box, { start = '', end = '', startName = 'start_date', endName = 'end_date' } = {}) {
+  const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  const pretty = d => d ? `${+d.slice(8)}.${+d.slice(5, 7)}.${d.slice(0, 4)}` : '—';
+  let view = new Date((start || isoDate(new Date())).slice(0, 7) + '-01T12:00:00');
+  const today = isoDate(new Date());
+
+  const month = (y, m) => {
+    const first = new Date(y, m, 1, 12), days = new Date(y, m + 1, 0).getDate();
+    const cells = Array(first.getDay()).fill('<span></span>');
+    for (let d = 1; d <= days; d++) {
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const cls = [iso === start && 'is-start', iso === end && 'is-end', start && end && iso > start && iso < end && 'in-range', iso === today && 'is-today'].filter(Boolean).join(' ');
+      cells.push(`<button type="button" class="${cls}" data-d="${iso}" aria-label="${d} ב${MONTHS[m]} ${y}" aria-pressed="${iso === start || iso === end}">${d}</button>`);
+    }
+    return `<div class="rc-month"><div class="rc-title">${MONTHS[m]} ${y}</div>
+      <div class="rc-grid">${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div></div>`;
+  };
+
+  const draw = () => {
+    const y = view.getFullYear(), m = view.getMonth(), n = new Date(y, m + 1, 1, 12);
+    box.innerHTML = `<div class="range-cal">
+      <div class="rc-summary">
+        <span class="${!start || end ? '' : 'rc-wait'}"><small>תאריך התחלה</small><b>${pretty(start)}</b></span>
+        <span class="${start && !end ? 'rc-active' : ''}"><small>תאריך סיום</small><b>${pretty(end)}</b></span>
+      </div>
+      <p class="hint" style="margin:.2rem 0 .6rem">${!start || end ? 'לוחצים על יום ההתחלה, ואחר כך על יום הסיום.' : 'עכשיו לוחצים על יום הסיום.'}</p>
+      <div class="rc-nav"><button type="button" class="btn btn-xs btn-ghost" data-nav="-1" aria-label="חודש קודם">→</button>
+        <button type="button" class="btn btn-xs btn-ghost" data-nav="1" aria-label="חודש הבא">←</button></div>
+      <div class="rc-months">${month(y, m)}${month(n.getFullYear(), n.getMonth())}</div>
+      <input type="hidden" name="${startName}" value="${start}"><input type="hidden" name="${endName}" value="${end}">
+    </div>`;
+    box.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + +b.dataset.nav, 1, 12); draw(); });
+    box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const d = b.dataset.d;
+      if (!start || end) { start = d; end = ''; }
+      else if (d < start) start = d;
+      else end = d;
+      draw();
+    });
+  };
+  draw();
+  return { get: () => ({ start, end }) };
+}
+
 export const PAYMENT = {
   unpaid: { label: 'טרם שולם', cls: 'badge-peach' },
   reported: { label: 'דווח תשלום', cls: 'badge-sun' },

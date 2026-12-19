@@ -2,7 +2,7 @@ import { api } from './api.js';
 import {
   $, $$, esc, paragraphs, ICONS, iconKey, articleIcon, guard, tabs, toast, modal, confirmBox, run, formData,
   fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, waPhone, siteUrl, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
-  groupDates, groupState,
+  groupDates, groupState, rangeCalendar,
 } from './ui.js';
 
 await guard('admin');
@@ -451,7 +451,7 @@ async function renderGroups() {
       <p style="margin:.6rem 0 .3rem"><b>${members.length}${g.capacity ? `/${g.capacity}` : ''} תלמידים</b> · ${posts.length} עדכונים</p>
       <div style="margin-bottom:.8rem">${members.map(m => `<span class="badge badge-blue">${esc(m.child?.name)}</span>`).join(' ') || '<span class="muted small">עוד אין תלמידים בקבוצה</span>'}</div>
       <div class="btn-row"><button class="btn btn-sm" data-open="${g.id}">תלמידים ועדכונים</button>
-        <button class="btn btn-sm btn-ghost" data-edit="${g.id}">עריכה</button></div>
+        <button class="btn btn-sm btn-ghost" data-edit="${g.id}">שינוי שם ותאריכים</button></div>
     </article>`;
   }).join('')}</div>` : `<div class="empty">${all.length ? 'אין קבוצות בתצוגה הזו.' : 'עוד אין קבוצות. אפשר ליצור את הראשונה.'}</div>`;
 
@@ -460,14 +460,11 @@ async function renderGroups() {
 }
 
 function groupModal(g = {}) {
-  modal({
-    title: g.id ? 'עריכת קבוצה' : 'קבוצה חדשה',
+  const m = modal({
+    title: g.id ? 'עריכת קבוצה' : 'קבוצה חדשה', wide: true,
     body: `<form class="form" id="group-form">
       <label>שם הקבוצה<input name="name" value="${esc(g.name)}" required></label>
-      <div class="form-row">
-        <label>תאריך התחלה<input type="date" name="start_date" value="${esc(g.start_date)}" required></label>
-        <label>תאריך סיום<input type="date" name="end_date" value="${esc(g.end_date)}" required></label>
-      </div>
+      <div><span class="field-label">תאריכי הקבוצה</span><div id="group-dates"></div></div>
       <label>מועד קבוע<input name="schedule_text" value="${esc(g.schedule_text)}" placeholder="למשל: ימי שלישי 16:00–17:00"></label>
       <label>תיאור <span class="hint">ההורים של התלמידים בקבוצה יראו אותו</span><textarea name="description" style="min-height:90px">${esc(g.description)}</textarea></label>
       <label>מספר מקומות <span class="hint">לא חובה</span><input type="number" name="capacity" min="1" value="${esc(g.capacity ?? '')}"></label>
@@ -477,6 +474,7 @@ function groupModal(g = {}) {
         const form = $('#group-form', el);
         if (!form.reportValidity()) return false;
         const f = formData(form);
+        if (!f.start_date || !f.end_date) { toast('צריך לבחור ביומן תאריך התחלה ותאריך סיום', 'err'); return false; }
         if (f.end_date < f.start_date) { toast('תאריך הסיום לפני תאריך ההתחלה', 'err'); return false; }
         await api.saveGroup({ ...(g.id ? { id: g.id } : {}), name: f.name.trim(), start_date: f.start_date, end_date: f.end_date,
           schedule_text: f.schedule_text.trim() || null, description: f.description.trim() || null, capacity: +f.capacity || null, is_open: false });
@@ -489,6 +487,7 @@ function groupModal(g = {}) {
       { label: 'ביטול', cls: 'btn-ghost' },
     ],
   });
+  rangeCalendar($('#group-dates', m.el), { start: g.start_date || '', end: g.end_date || '' });
 }
 
 async function groupManage(g) {
@@ -498,7 +497,9 @@ async function groupManage(g) {
   const m = modal({
     title: g.name, wide: true,
     body: `
-      <p class="muted" style="margin-top:0">${groupDates(g)}${g.schedule_text ? ` · ${esc(g.schedule_text)}` : ''}</p>
+      <div class="btn-row" style="justify-content:space-between;margin-top:-.4rem">
+        <p class="muted" style="margin:0">${groupDates(g)}${g.schedule_text ? ` · ${esc(g.schedule_text)}` : ''}</p>
+        <button class="btn btn-xs btn-ghost" id="edit-group-btn">שינוי שם ותאריכים</button></div>
       <h4>תלמידים בקבוצה (${members.length}${g.capacity ? `/${g.capacity}` : ''})</h4>
       <div class="list">${members.map(x => {
         const c = x.child || {};
@@ -536,6 +537,7 @@ async function groupManage(g) {
     await run(() => api.removeMember(b.dataset.remove), 'הוסר/ה מהקבוצה'); reopen();
   });
   $('#add-member-btn', m.el)?.addEventListener('click', async () => { await run(() => api.addGroupMember(g.id, $('#add-member', m.el).value), 'נוסף/ה לקבוצה'); reopen(); });
+  $('#edit-group-btn', m.el).onclick = () => { m.close(); groupModal(g); };
   $('#new-member-btn', m.el).onclick = async () => { m.close(); studentsCache = null; await studentModal({}, g.id); groupManage(g); };
   $$('[data-delpost]', m.el).forEach(b => b.onclick = async () => {
     if (!await confirmBox('למחוק את העדכון?', 'מחיקה')) return;

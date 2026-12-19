@@ -298,3 +298,22 @@ table.table { width: 100%; border-collapse: collapse; background: var(--white); 
 .table td .badge { margin: 0 0 .25rem .25rem; }
 .filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1rem; }
 .filters input, .filters select { width: auto; min-width: 180px; }
+
+/* יומן לבחירת טווח תאריכים */
+.range-cal { background: var(--cream); border: 1px solid var(--sand); border-radius: 16px; padding: .9rem; }
+.rc-summary { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.rc-summary span { background: var(--white); border-radius: 12px; padding: .5rem .7rem; border: 2px solid transparent; display: flex; flex-direction: column; }
+.rc-summary span.rc-active { border-color: var(--peach-d); }
+.rc-summary small { color: var(--muted); font-size: .8rem; }
+.rc-summary b { font-size: 1.05rem; direction: ltr; text-align: right; }
+.rc-nav { display: flex; justify-content: space-between; margin-bottom: -2.1rem; position: relative; z-index: 1; }
+.rc-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1.2rem; }
+.rc-title { text-align: center; font-weight: 600; height: 2.1rem; line-height: 2.1rem; }
+.rc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.rc-grid b { font-size: .8rem; color: var(--muted); font-weight: 600; padding: .2rem 0; }
+.rc-grid button { border: 0; background: none; font: inherit; padding: .4rem 0; border-radius: 9px; cursor: pointer; color: var(--chalk); }
+.rc-grid button:hover { background: var(--sand); }
+.rc-grid button.is-today { box-shadow: inset 0 0 0 1px var(--wood); }
+.rc-grid button.in-range { background: var(--sage); border-radius: 0; }
+.rc-grid button.is-start, .rc-grid button.is-end { background: var(--chalk); color: var(--cream); font-weight: 700; }
+.rc-grid button:focus-visible { outline: 2px solid var(--blue-d); outline-offset: 1px; }
