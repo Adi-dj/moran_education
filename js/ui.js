@@ -20,6 +20,15 @@ export const ICONS = {
   chat: { label: 'שיחה', svg: SVG('<path d="M5 8h15v10H11l-4 3.5V18H5z"/><path d="M20 12h7v10h-2v3l-3.5-3H14v-4"/>') },
   heart: { label: 'לב', svg: SVG('<path d="M16 26s-10-6-10-13a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z"/>') },
 };
+// אייקונים לממשק (פוטר, כפתורים)
+export const UI_ICONS = {
+  whatsapp: SVG('<path d="M7 25.5l1.4-4.3A10 10 0 1 1 12 24.4z"/><path d="M12.5 12.5c0 4 3 7 7 7l1.5-2-2.5-1.5-1.2 1.2c-1.5-.6-2.6-1.7-3.2-3.2l1.2-1.2-1.5-2.5z"/>'),
+  mail: SVG('<rect x="5" y="8" width="22" height="16" rx="3"/><path d="M6.5 10.5L16 17l9.5-6.5"/>'),
+  instagram: SVG('<rect x="6" y="6" width="20" height="20" rx="6"/><circle cx="16" cy="16" r="4.5"/><path d="M21.8 10.2h.01"/>'),
+  facebook: SVG('<path d="M18.5 27V17h3.5l.5-4h-4v-2.5c0-1.2.4-2 2-2h2.2V5.2A28 28 0 0 0 19.5 5c-3 0-5 1.8-5 5.2V13H11v4h3.5v10"/>'),
+  bulb: SVG('<path d="M12.5 23h7M13.5 27h5"/><path d="M16 5a8 8 0 0 0-5 14.2c.8.7 1.3 1.6 1.5 2.8h7c.2-1.2.7-2.1 1.5-2.8A8 8 0 0 0 16 5z"/><path d="M16 1.5v1M5 6l1 1M27 6l-1 1M2.5 15h1M28.5 15h1"/>'),
+  sprout: SVG('<path d="M16 27V15"/><path d="M16 17c0-5-3.5-8-9-8 0 5 3.5 8 9 8z"/><path d="M16 14c0-4.5 3-7.5 8.5-7.5 0 4.5-3 7.5-8.5 7.5z"/><path d="M9 27h14"/>'),
+};
 // תכנים ישנים עם אימוג׳י מקבלים אייקון מתאים, וכל השאר נבט.
 const LEGACY = { '🎲': 'puzzle', '🧩': 'puzzle', '🥕': 'carrot', '📖': 'book', '📚': 'book', '✏️': 'pencil', '📝': 'pencil', '☀️': 'sun', '🌱': 'sprout', '🌳': 'tree', '🍃': 'leaf', '❤️': 'heart', '💬': 'chat' };
 export const iconKey = k => ICONS[k] ? k : (LEGACY[k] || 'sprout');
@@ -227,10 +236,10 @@ export async function renderChrome(active) {
       <div class="container footer-row">
         <div><b>מורן אליהו</b><br><span class="muted">הוראה מתקנת · קבוצות קטנות · מוכנות לכיתה א׳</span></div>
         <div class="footer-contact">
-          ${s.whatsapp ? `<a href="https://wa.me/${waPhone(s.whatsapp)}" target="_blank" rel="noopener">💬 וואטסאפ</a>` : ''}
-          ${s.email ? `<a href="mailto:${esc(s.email)}">✉️ ${esc(s.email)}</a>` : ''}
-          ${s.instagram ? `<a href="${esc(s.instagram)}" target="_blank" rel="noopener">📷 אינסטגרם</a>` : ''}
-          ${s.facebook ? `<a href="${esc(s.facebook)}" target="_blank" rel="noopener">👍 פייסבוק</a>` : ''}
+          ${s.whatsapp ? `<a href="https://wa.me/${waPhone(s.whatsapp)}" target="_blank" rel="noopener">${UI_ICONS.whatsapp}וואטסאפ</a>` : ''}
+          ${s.email ? `<a href="mailto:${esc(s.email)}">${UI_ICONS.mail}${esc(s.email)}</a>` : ''}
+          ${s.instagram ? `<a href="${esc(s.instagram)}" target="_blank" rel="noopener">${UI_ICONS.instagram}אינסטגרם</a>` : ''}
+          ${s.facebook ? `<a href="${esc(s.facebook)}" target="_blank" rel="noopener">${UI_ICONS.facebook}פייסבוק</a>` : ''}
         </div>
         <div class="muted small">© ${new Date().getFullYear()} מורן אליהו</div>
       </div>`;

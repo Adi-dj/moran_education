@@ -15,7 +15,8 @@
     .flip:hover .flip-inner, .flip:focus-visible .flip-inner, .flip.on .flip-inner { transform: rotateY(180deg); }
     .flip-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--radius); display: grid; place-items: center; padding: 1.4rem; }
     .flip-front { font-family: var(--head); font-size: 1.35rem; color: var(--chalk); }
-    .flip-front span { display: block; font-size: 2.2rem; margin-bottom: .3rem; }
+    .flip-front span { display: block; margin-bottom: .5rem; }
+    .flip-front span svg { width: 2.8rem; height: 2.8rem; }
     .flip-back { transform: rotateY(180deg); background: var(--chalk); color: var(--cream); font-size: 1rem; line-height: 1.6; }
     .timeline-cv { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
     .timeline-cv li { background: var(--white); border-radius: 16px; padding: .9rem 1.1rem; border: 1px solid var(--line); }
@@ -60,19 +61,19 @@
         </div>
         <div class="flip-grid">
           <button class="flip"><div class="flip-inner">
-            <div class="flip-face flip-front bg-sage"><div><span>🌱</span>כל ילד לומד אחרת</div></div>
+            <div class="flip-face flip-front bg-sage"><div><span><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27V15"/><path d="M16 17c0-5-3.5-8-9-8 0 5 3.5 8 9 8z"/><path d="M16 14c0-4.5 3-7.5 8.5-7.5 0 4.5-3 7.5-8.5 7.5z"/><path d="M9 27h14"/></svg></span>כל ילד לומד אחרת</div></div>
             <div class="flip-face flip-back">אני מתחילה מלהכיר את הילד: איך הוא חושב, ממה הוא נהנה ומה מפחיד אותו. רק אז בונים תוכנית.</div>
           </div></button>
           <button class="flip"><div class="flip-inner">
-            <div class="flip-face flip-front bg-peach"><div><span>💛</span>ביטחון לפני ציונים</div></div>
+            <div class="flip-face flip-front bg-peach"><div><span><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26s-10-6-10-13a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z"/></svg></span>ביטחון לפני ציונים</div></div>
             <div class="flip-face flip-back">ילד שמאמין שהוא מסוגל, לומד. הצלחות קטנות ועקביות בונות את הביטחון שמוביל לקפיצה הגדולה.</div>
           </div></button>
           <button class="flip"><div class="flip-inner">
-            <div class="flip-face flip-front bg-blue"><div><span>🌍</span>חינוך כדרך חיים</div></div>
+            <div class="flip-face flip-front bg-blue"><div><span><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><path d="M5 16h22"/><path d="M16 5c3 3 4.5 7 4.5 11S19 24 16 27c-3-3-4.5-7-4.5-11S13 8 16 5z"/></svg></span>חינוך כדרך חיים</div></div>
             <div class="flip-face flip-back">למידה קורית גם מחוץ למחברת: באוכל, בטבע, במשחק ובשיחה. אני מביאה את כל אלה לחדר.</div>
           </div></button>
           <button class="flip"><div class="flip-inner">
-            <div class="flip-face flip-front bg-sun"><div><span>🤝</span>ההורים שותפים</div></div>
+            <div class="flip-face flip-front bg-sun"><div><span><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.3"/><path d="M4 26c0-4 3-7 7-7s7 3 7 7"/><path d="M17.5 20.3c1.2-.9 2.7-1.3 4.5-1.3 3.5 0 6 2.5 6 6"/></svg></span>ההורים שותפים</div></div>
             <div class="flip-face flip-back">אחרי כל שיעור אתם מקבלים סיכום: מה עשינו, איך הלך ומה אפשר לתרגל יחד בבית.</div>
           </div></button>
         </div>

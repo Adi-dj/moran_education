@@ -136,7 +136,8 @@ img { max-width: 100%; display: block; }
 
 .chalkboard { background: var(--chalk); color: var(--cream); border-radius: var(--radius); padding: clamp(2rem, 5vw, 3.5rem); text-align: center; position: relative; }
 .chalkboard h2 { color: var(--cream); }
-.chalkboard .bulb { font-size: 2.6rem; }
+.chalkboard .bulb { color: var(--sun); line-height: 0; margin-bottom: .6rem; }
+.chalkboard .bulb svg { width: 3.2rem; height: 3.2rem; }
 .chalkboard p { color: #D9D4CB; }
 
 .quote { font-family: var(--head); font-size: 1.35rem; border-inline-start: 5px solid var(--peach); padding-inline-start: 1.2rem; color: var(--chalk); margin: 1.5rem 0; }
@@ -158,7 +159,11 @@ img { max-width: 100%; display: block; }
 .site-footer { background: var(--wood); padding: 2rem 0; margin-top: 3rem; }
 .footer-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .footer-contact { display: flex; gap: 1.2rem; flex-wrap: wrap; }
-.footer-contact a { color: var(--chalk); text-decoration: none; font-weight: 600; }
+.footer-contact a { color: var(--chalk); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: .4rem; }
+.footer-contact a svg, [data-wa] svg { width: 1.2em; height: 1.2em; flex: none; }
+[data-wa] { display: inline-flex; align-items: center; gap: .35rem; }
+.with-icon { display: flex; align-items: center; gap: .5rem; }
+.with-icon svg { width: 1.4em; height: 1.4em; color: var(--sage-d); flex: none; }
 
 /* ---------- טפסים ---------- */
 .form { display: grid; gap: 1rem; }

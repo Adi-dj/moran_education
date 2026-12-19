@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import {
-  $, $$, esc, paragraphs, ICONS, iconKey, articleIcon, guard, tabs, toast, modal, confirmBox, run, formData,
+  $, $$, esc, paragraphs, ICONS, UI_ICONS, iconKey, articleIcon, guard, tabs, toast, modal, confirmBox, run, formData,
   fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, waPhone, siteUrl, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
   groupDates, groupState, rangeCalendar,
 } from './ui.js';
@@ -233,7 +233,7 @@ async function renderPayments() {
       </tr>`).join('')}</tbody>
     </table></div>
     <p class="muted">סה״כ ברשימה: ${nis(total)}</p>`
-    : `<div class="empty">${payFilter === 'open' ? 'אין תשלומים שמחכים לטיפול 🎉' : 'אין שיעורים ברשימה הזו.'}</div>`;
+    : `<div class="empty">${payFilter === 'open' ? 'אין תשלומים שמחכים לטיפול.' : 'אין שיעורים ברשימה הזו.'}</div>`;
 
   $$('#payments [data-pay]').forEach(b => b.onclick = async () => {
     await run(() => api.setPayment(b.dataset.pay, b.dataset.to), b.dataset.to === 'confirmed' ? 'התשלום אושר' : 'עודכן');
@@ -266,7 +266,7 @@ async function renderNotes() {
         <span class="muted small">${fmtDate(n.lesson_date)} <button class="btn-link small" data-del="${n.id}">מחיקה</button></span></div>
       <div class="note-body">${paragraphs(n.content)}</div>
       ${n.homework ? `<div class="homework"><b>משימה לבית</b>${esc(n.homework)}</div>` : ''}
-      <button class="btn-link small" data-wa="${n.id}" style="margin-top:.5rem">💬 שליחה להורה בוואטסאפ</button>
+      <button class="btn-link small" data-wa="${n.id}" style="margin-top:.5rem">${UI_ICONS.whatsapp}שליחה להורה בוואטסאפ</button>
     </article>`).join('')}</div>` : '<div class="empty">עוד אין סיכומים לילד/ה הזה/ו.</div>';
   $$('#notes [data-wa]').forEach(b => b.onclick = () => window.open(waLink(notes.find(n => n.id === b.dataset.wa)), '_blank', 'noopener'));
   $$('#notes [data-del]').forEach(b => b.onclick = async () => {
@@ -288,7 +288,7 @@ $('#note-form').onsubmit = async e => {
     title: 'לשלוח גם בוואטסאפ?',
     body: `<p>הסיכום כבר מופיע באזור האישי. אפשר לשלוח ל${esc(kid.parent.full_name)} גם הודעת וואטסאפ עם הסיכום וקישור לאזור האישי.</p>`,
     actions: [
-      { label: '💬 פתיחת וואטסאפ', cls: 'btn-sage', onClick: () => { window.open(waLink(note), '_blank', 'noopener'); } },
+      { label: 'פתיחת וואטסאפ', cls: 'btn-sage', onClick: () => { window.open(waLink(note), '_blank', 'noopener'); } },
       { label: 'לא עכשיו', cls: 'btn-ghost' },
     ],
   });
