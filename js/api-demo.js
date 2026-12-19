@@ -1,7 +1,7 @@
 // מצב הדגמה: אותו ממשק כמו api-supabase.js, אבל הנתונים נשמרים ב-localStorage של הדפדפן.
 // מיועד רק לראות ולדייק את האתר לפני החיבור ל-Supabase.
 
-const KEY = 'moran_demo_v2';
+const KEY = 'moran_demo_v3';
 const SESSION = 'moran_demo_session';
 const id = () => Math.random().toString(36).slice(2, 10);
 const wait = () => new Promise(r => setTimeout(r, 120));
@@ -31,9 +31,9 @@ function seed() {
       { id: 'p2', email: 'yossi@demo.co.il', password: '123456', full_name: 'יוסי לוי', phone: '054-2222222', role: 'parent', status: 'pending', created_at: daysAgo(1) },
     ],
     children: [
-      { id: 'c1', parent_id: 'p1', name: 'נועה', grade: 'גן חובה', notes: '', created_at: daysAgo(30) },
-      { id: 'c2', parent_id: 'p1', name: 'איתי', grade: 'כיתה ב׳', notes: '', created_at: daysAgo(30) },
-      { id: 'c3', parent_id: 'p2', name: 'מאיה', grade: 'גן חובה', notes: '', created_at: daysAgo(1) },
+      { id: 'c1', parent_id: 'p1', name: 'נועה', grade: 'גן חובה', city: 'מודיעין', school: 'גן רימון', notes: '', created_at: daysAgo(30) },
+      { id: 'c2', parent_id: 'p1', name: 'איתי', grade: 'כיתה ב׳', city: 'מודיעין', school: 'בי"ס הדקל', notes: '', created_at: daysAgo(30) },
+      { id: 'c3', parent_id: 'p2', name: 'מאיה', grade: 'גן חובה', city: 'שוהם', school: 'גן תאנה', notes: '', created_at: daysAgo(1) },
     ],
     slots,
     bookings: [
@@ -46,8 +46,8 @@ function seed() {
       { id: id(), child_id: 'c2', lesson_date: daysAgo(3), title: 'הבנת הנקרא', content: 'קראנו סיפור קצר וענינו על שאלות "מי? מה? איפה?". רואים שיפור יפה בריכוז.', homework: 'לפני השינה: לשאול על הסיפור שקראתם שאלה אחת של "למה?".', created_at: daysAgo(3) },
     ],
     groups: [
-      { id: 'g1', name: 'מוכנות לכיתה א׳ – קבוצת בוקר', description: 'קבוצה של עד 5 ילדים בגן חובה: מודעות פונולוגית, מוטוריקה עדינה וכישורי למידה.', schedule_text: 'ימי שלישי 16:00–17:00', capacity: 5, is_open: true, created_at: daysAgo(40) },
-      { id: 'g2', name: 'חיזוק קריאה – כיתות א׳–ב׳', description: 'קבוצה קטנה לחיזוק שטף קריאה והבנת הנקרא.', schedule_text: 'ימי חמישי 17:00–18:00', capacity: 4, is_open: true, created_at: daysAgo(20) },
+      { id: 'g1', name: 'מוכנות לכיתה א׳ – קבוצת בוקר', description: 'קבוצה של עד 5 ילדים בגן חובה: מודעות פונולוגית, מוטוריקה עדינה וכישורי למידה.', schedule_text: 'ימי שלישי 16:00–17:00', start_date: daysAgo(40).slice(0, 10), end_date: daysAgo(-120).slice(0, 10), capacity: 5, is_open: true, created_at: daysAgo(40) },
+      { id: 'g2', name: 'חיזוק קריאה – כיתות א׳–ב׳', description: 'קבוצה קטנה לחיזוק שטף קריאה והבנת הנקרא.', schedule_text: 'ימי חמישי 17:00–18:00', start_date: daysAgo(-14).slice(0, 10), end_date: daysAgo(-100).slice(0, 10), capacity: 4, is_open: true, created_at: daysAgo(20) },
     ],
     group_members: [
       { id: 'm1', group_id: 'g1', child_id: 'c1', status: 'approved', created_at: daysAgo(20) },
@@ -104,7 +104,7 @@ export const api = {
     if (password.length < 6) throw new Error('הסיסמה צריכה להיות לפחות 6 תווים');
     const u = { id: id(), email, password, full_name, phone, role: 'parent', status: 'pending', created_at: new Date().toISOString() };
     db.users.push(u);
-    (children || []).filter(c => c.name).forEach(c => db.children.push({ id: id(), parent_id: u.id, name: c.name, grade: c.grade, notes: '', created_at: u.created_at }));
+    (children || []).filter(c => c.name).forEach(c => db.children.push({ id: id(), parent_id: u.id, name: c.name, grade: c.grade, city: c.city, school: c.school, notes: '', created_at: u.created_at }));
     save(db); localStorage.setItem(SESSION, u.id);
     return { needsConfirm: false };
   },
@@ -131,6 +131,11 @@ export const api = {
   // ---- הורה ----
   async myChildren() { const db = load(); const u = requireMe(db); return db.children.filter(c => c.parent_id === u.id); },
   async addChild(c) { const db = load(); const u = requireMe(db); db.children.push({ id: id(), parent_id: u.id, notes: '', created_at: new Date().toISOString(), ...c }); save(db); },
+  async updateChild(cid, c) {
+    const db = load(); const u = requireMe(db); const k = db.children.find(x => x.id === cid);
+    if (!k || (u.role !== 'admin' && k.parent_id !== u.id)) throw new Error('אין הרשאה');
+    Object.assign(k, c); save(db);
+  },
   async updateProfile(p) { const db = load(); const u = requireMe(db); Object.assign(u, { full_name: p.full_name ?? u.full_name, phone: p.phone ?? u.phone }); save(db); },
   async availableSlots(from, to) {
     await wait(); const db = load(); requireApproved(db);
@@ -179,21 +184,18 @@ export const api = {
     return db.lesson_notes.filter(n => n.child_id === childId)
       .sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || b.created_at.localeCompare(a.created_at));
   },
-  async groups() { const db = load(); requireApproved(db); return db.groups; },
+  async groups() {
+    const db = load(); const u = requireMe(db);
+    if (u.role === 'admin') return db.groups;
+    const mine = db.children.filter(c => c.parent_id === u.id).map(c => c.id);
+    return db.groups.filter(g => db.group_members.some(m => m.group_id === g.id && mine.includes(m.child_id)));
+  },
   async myMemberships() {
     const db = load(); const u = requireMe(db);
     const mine = db.children.filter(c => c.parent_id === u.id).map(c => c.id);
     return db.group_members.filter(m => mine.includes(m.child_id))
       .map(m => ({ ...m, child: db.children.find(c => c.id === m.child_id) }));
   },
-  async joinGroup(groupId, childId) {
-    const db = load(); const u = requireApproved(db);
-    if (!db.children.some(c => c.id === childId && c.parent_id === u.id)) throw new Error('הילד לא משויך לחשבון');
-    if (db.group_members.some(m => m.group_id === groupId && m.child_id === childId)) throw new Error('הילד כבר רשום לקבוצה');
-    db.group_members.push({ id: id(), group_id: groupId, child_id: childId, status: 'pending', created_at: new Date().toISOString() });
-    save(db);
-  },
-  async leaveGroup(mid) { const db = load(); requireMe(db); db.group_members = db.group_members.filter(m => m.id !== mid); save(db); },
   async groupPosts(groupId) {
     const db = load(); const u = requireMe(db);
     if (u.role !== 'admin') {
@@ -212,7 +214,7 @@ export const api = {
   async setParentStatus(pid, status) { const db = load(); requireAdmin(db); db.users.find(u => u.id === pid).status = status; save(db); },
   async allChildren() {
     const db = load(); requireAdmin(db);
-    return db.children.map(c => { const p = db.users.find(u => u.id === c.parent_id); return { ...c, parent: { full_name: p.full_name, phone: p.phone, status: p.status } }; })
+    return db.children.map(c => { const p = db.users.find(u => u.id === c.parent_id); return { ...c, parent: { full_name: p.full_name, phone: p.phone, status: p.status, role: p.role } }; })
       .sort((a, b) => a.name.localeCompare(b.name, 'he'));
   },
   async slotsRange(from, to) {
@@ -252,11 +254,26 @@ export const api = {
     db.group_posts = db.group_posts.filter(p => p.group_id !== gid);
     save(db);
   },
+  async allMemberships() {
+    const db = load(); requireAdmin(db);
+    return db.group_members.map(m => ({ ...m, group: db.groups.find(g => g.id === m.group_id) }));
+  },
+  async adminAddChild(c) {
+    const db = load(); const u = requireAdmin(db);
+    const k = { id: id(), parent_id: u.id, notes: '', created_at: new Date().toISOString(), ...c };
+    db.children.push(k); save(db); return k;
+  },
+  async deleteChild(cid) {
+    const db = load(); requireAdmin(db);
+    db.children = db.children.filter(c => c.id !== cid);
+    db.group_members = db.group_members.filter(m => m.child_id !== cid);
+    save(db);
+  },
   async groupMembers(gid) {
     const db = load(); requireAdmin(db);
     return db.group_members.filter(m => m.group_id === gid).map(m => {
       const c = db.children.find(x => x.id === m.child_id); const p = db.users.find(u => u.id === c.parent_id);
-      return { ...m, child: { ...c, parent: { full_name: p.full_name, phone: p.phone } } };
+      return { ...m, child: { ...c, parent: { full_name: p.full_name, phone: p.phone, role: p.role } } };
     });
   },
   async addGroupMember(gid, cid) {

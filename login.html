@@ -67,9 +67,15 @@
     tabs();
     if (api.mode === 'demo') $('#demo-hint').hidden = false;
 
-    const kidRow = () => `<div class="form-row kid">
-        <label>שם הילד/ה<input name="kid_name" required></label>
-        <label>גן / כיתה<input name="kid_grade" placeholder="למשל: גן חובה, כיתה ב׳"></label>
+    const kidRow = () => `<div class="kid">
+        <div class="form-row">
+          <label>שם הילד/ה<input name="kid_name" required></label>
+          <label>גן / כיתה<input name="kid_grade" placeholder="למשל: גן חובה, כיתה ב׳"></label>
+        </div>
+        <div class="form-row">
+          <label>ישוב<input name="kid_city" required></label>
+          <label>בית ספר / גן<input name="kid_school" required></label>
+        </div>
       </div>`;
     $('#kids').innerHTML = kidRow();
     $('#add-kid').onclick = () => $('#kids').insertAdjacentHTML('beforeend', kidRow());
@@ -92,6 +98,8 @@
       const children = [...document.querySelectorAll('.kid')].map(k => ({
         name: k.querySelector('[name=kid_name]').value.trim(),
         grade: k.querySelector('[name=kid_grade]').value.trim(),
+        city: k.querySelector('[name=kid_city]').value.trim(),
+        school: k.querySelector('[name=kid_school]').value.trim(),
       })).filter(k => k.name);
       try {
         const r = await api.signUp({ email: f.email.trim(), password: f.password, full_name: f.full_name.trim(), phone: f.phone.trim(), children });

@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import {
   $, esc, paragraphs, guard, tabs, toast, modal, confirmBox, run, formData,
-  fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
+  fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, startOfWeek, addDays, isoDate, DAYS, PAYMENT, groupDates,
 } from './ui.js';
 
 const session = await guard('parent');
@@ -167,60 +167,44 @@ async function renderUpdates() {
 }
 
 // ---------- קבוצות ----------
+// רק מורן פותחת קבוצות ומצרפת אליהן ילדים. ההורה רואה את הקבוצות של הילדים שלו.
 
 async function renderGroups() {
   const [groups, members] = await Promise.all([api.groups(), api.myMemberships()]);
-  const myGroups = groups.filter(g => members.some(m => m.group_id === g.id));
-  const posts = Object.fromEntries(await Promise.all(myGroups.map(async g => [g.id, await api.groupPosts(g.id)])));
+  const posts = Object.fromEntries(await Promise.all(groups.map(async g => [g.id, await api.groupPosts(g.id)])));
 
   const card = g => {
-    const mem = members.filter(m => m.group_id === g.id);
-    const notIn = kids.filter(k => !mem.some(m => m.child_id === k.id));
+    const mine = members.filter(m => m.group_id === g.id);
     const p = posts[g.id] || [];
     return `<article class="card">
-      <div class="note-head"><h3 style="margin:0">${esc(g.name)}</h3>${g.is_open ? '' : '<span class="badge badge-grey">ההרשמה סגורה</span>'}</div>
-      ${g.schedule_text ? `<p class="muted" style="margin:.3rem 0">🗓️ ${esc(g.schedule_text)}</p>` : ''}
+      <h3 style="margin:0 0 .3rem">${esc(g.name)}</h3>
+      ${groupDates(g) ? `<p class="muted" style="margin:.2rem 0">${groupDates(g)}</p>` : ''}
+      ${g.schedule_text ? `<p class="muted" style="margin:.2rem 0">${esc(g.schedule_text)}</p>` : ''}
       ${g.description ? `<p>${esc(g.description)}</p>` : ''}
-      ${mem.map(m => `<div class="btn-row" style="margin-bottom:.4rem">
-          <span class="badge ${m.status === 'approved' ? 'badge-sage' : 'badge-sun'}">${esc(m.child?.name)}: ${m.status === 'approved' ? 'בקבוצה' : 'ממתין לאישור'}</span>
-          ${m.status === 'pending' ? `<button class="btn-link small" data-leave="${m.id}">ביטול בקשה</button>` : ''}
-        </div>`).join('')}
-      ${g.is_open && notIn.length ? `<div class="btn-row" style="margin-top:.6rem">
-          <select data-kidsel="${g.id}" style="width:auto">${notIn.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>
-          <button class="btn btn-sm btn-sage" data-join="${g.id}">בקשה להצטרף</button></div>` : ''}
+      <div class="btn-row">${mine.map(m => `<span class="badge badge-sage">${esc(m.child?.name)}</span>`).join('')}</div>
       ${p.length ? `<h4 style="margin-top:1.4rem">עדכונים בקבוצה</h4><div class="timeline">${p.map(x => `
           <div class="note"><div class="note-head"><h4>${esc(x.title || 'עדכון')}</h4><span class="muted small">${fmtDate(x.created_at)}</span></div>
-          <div class="note-body">${paragraphs(x.content)}</div></div>`).join('')}</div>` : ''}
+          <div class="note-body">${paragraphs(x.content)}</div></div>`).join('')}</div>` : '<p class="muted small">עוד לא פורסמו עדכונים בקבוצה.</p>'}
     </article>`;
   };
 
   $('#groups').innerHTML = groups.length
     ? `<div class="cards">${groups.map(card).join('')}</div>`
-    : '<div class="empty">כרגע אין קבוצות פתוחות.</div>';
-
-  $('#groups').querySelectorAll('[data-join]').forEach(b => b.onclick = async () => {
-    const kid = $(`[data-kidsel="${b.dataset.join}"]`).value;
-    await run(() => api.joinGroup(b.dataset.join, kid), 'הבקשה נשלחה למורן');
-    renderGroups();
-  });
-  $('#groups').querySelectorAll('[data-leave]').forEach(b => b.onclick = async () => {
-    await run(() => api.leaveGroup(b.dataset.leave), 'הבקשה בוטלה');
-    renderGroups();
-  });
+    : '<div class="empty">כשמורן תצרף את ילדכם לקבוצה, הקבוצה והעדכונים שלה יופיעו כאן.</div>';
 }
 
 // ---------- הילדים שלי ----------
 
 function renderKids() {
   $('#kids-list').innerHTML = kids.map(k => `
-    <div class="row"><div class="row-main"><b>${esc(k.name)}</b><span class="muted">${esc(k.grade || '')}</span></div></div>`).join('')
+    <div class="row"><div class="row-main"><b>${esc(k.name)}</b><span class="muted">${[k.grade, k.city, k.school].filter(Boolean).map(esc).join(' · ')}</span></div></div>`).join('')
     || '<div class="empty">עוד לא הוספתם ילדים.</div>';
 }
 
 $('#kid-form').onsubmit = async e => {
   e.preventDefault();
   const f = formData(e.target);
-  await run(() => api.addChild({ name: f.name.trim(), grade: f.grade.trim(), notes: f.notes.trim() }), 'נוסף בהצלחה');
+  await run(() => api.addChild({ name: f.name.trim(), grade: f.grade.trim(), city: f.city.trim(), school: f.school.trim(), notes: f.notes.trim() }), 'נוסף בהצלחה');
   e.target.reset();
   await loadBase();
   renderKids();

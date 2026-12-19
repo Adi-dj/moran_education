@@ -26,6 +26,7 @@
       <button data-tab="parents">הורים וילדים <span class="count" id="pending-count" hidden></span></button>
       <button data-tab="payments">תשלומים <span class="count" id="pay-count" hidden></span></button>
       <button data-tab="notes">סיכומי שיעורים</button>
+      <button data-tab="students">תלמידים</button>
       <button data-tab="groups">קבוצות</button>
       <button data-tab="articles">תכנים באתר</button>
       <button data-tab="settings">הגדרות</button>
@@ -97,8 +98,24 @@
     </section>
 
     <!-- קבוצות -->
+    <section class="panel" data-panel="students">
+      <div class="panel-head"><h2>כל התלמידים</h2><button class="btn btn-sm" id="new-student">+ תלמיד/ה חדש/ה</button></div>
+      <div class="filters">
+        <input id="student-search" placeholder="חיפוש: שם, ישוב, בית ספר, הורה">
+        <select id="student-group"></select>
+        <select id="student-city"></select>
+        <span class="muted small" id="student-count"></span>
+      </div>
+      <div id="students"></div>
+    </section>
+
     <section class="panel" data-panel="groups">
       <div class="panel-head"><h2>קבוצות</h2><button class="btn btn-sm" id="new-group">+ קבוצה חדשה</button></div>
+      <div class="child-pills" id="group-filter" style="margin-bottom:1rem">
+        <button class="pill active" data-gf="current">פעילות ועתידיות</button>
+        <button class="pill" data-gf="done">הסתיימו</button>
+        <button class="pill" data-gf="all">הכל</button>
+      </div>
       <div id="groups"></div>
     </section>
 

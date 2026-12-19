@@ -22,7 +22,12 @@ create table if not exists public.children (
   parent_id   uuid not null references public.profiles(id) on delete cascade,
   name        text not null,
   grade       text,
+  city        text,
+  school      text,
   notes       text,
+  -- תלמיד שמורן הוסיפה בעצמה (בלי חשבון הורה באתר): פרטי איש הקשר
+  contact_name  text,
+  contact_phone text,
   created_at  timestamptz not null default now()
 );
 
@@ -76,6 +81,8 @@ create table if not exists public.groups (
   name           text not null,
   description    text,
   schedule_text  text,
+  start_date     date,
+  end_date       date,
   capacity       int,
   is_open        boolean not null default true,
   created_at     timestamptz not null default now()
@@ -141,7 +148,8 @@ begin
   if jsonb_typeof(new.raw_user_meta_data->'children') = 'array' then
     for c in select * from jsonb_array_elements(new.raw_user_meta_data->'children') loop
       if coalesce(c->>'name', '') <> '' then
-        insert into children (parent_id, name, grade) values (new.id, c->>'name', c->>'grade');
+        insert into children (parent_id, name, grade, city, school)
+        values (new.id, c->>'name', c->>'grade', c->>'city', c->>'school');
       end if;
     end loop;
   end if;
@@ -199,13 +207,14 @@ create policy "bookings admin" on public.bookings for all using (is_admin()) wit
 create policy "notes read"  on public.lesson_notes for select using (owns_child(child_id) or is_admin());
 create policy "notes admin" on public.lesson_notes for all using (is_admin()) with check (is_admin());
 
-create policy "groups read"  on public.groups for select using (is_approved());
+-- הורה רואה רק קבוצות שהילד שלו נמצא בהן. רק מורן פותחת קבוצות ומצרפת תלמידים.
+create policy "groups read"  on public.groups for select using (
+  is_admin() or exists (select 1 from group_members m where m.group_id = groups.id and owns_child(m.child_id)));
 create policy "groups admin" on public.groups for all using (is_admin()) with check (is_admin());
 
 create policy "members read"   on public.group_members for select using (owns_child(child_id) or is_admin());
-create policy "members join"   on public.group_members for insert
-  with check (is_admin() or (is_approved() and owns_child(child_id) and status = 'pending'));
-create policy "members leave"  on public.group_members for delete using (owns_child(child_id) or is_admin());
+create policy "members join"   on public.group_members for insert with check (is_admin());
+create policy "members leave"  on public.group_members for delete using (is_admin());
 create policy "members admin"  on public.group_members for update using (is_admin()) with check (is_admin());
 
 create policy "posts read" on public.group_posts for select using (

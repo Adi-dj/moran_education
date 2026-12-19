@@ -34,6 +34,17 @@ export const fmtTime = d => new Date(d).toLocaleTimeString('he-IL', { hour: '2-d
 export const endTime = s => fmtTime(new Date(new Date(s.starts_at).getTime() + s.duration_min * 60000));
 // טווחים של מספרים בתוך טקסט עברי: עוטפים ב-ltr כדי שלא יתהפכו
 export const ltr = t => `<span dir="ltr">${t}</span>`;
+
+// תאריכי קבוצה: "1.1.2027 – 30.6.2027" ומצב הקבוצה לפי התאריכים
+const dmy = d => new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' });
+export const groupDates = g => g.start_date && g.end_date ? ltr(`${dmy(g.start_date)} – ${dmy(g.end_date)}`)
+  : g.start_date ? `מתחילה ב-${ltr(dmy(g.start_date))}` : g.end_date ? `עד ${ltr(dmy(g.end_date))}` : '';
+export const groupState = g => {
+  const today = new Date().toISOString().slice(0, 10);
+  if (g.end_date && g.end_date < today) return { key: 'done', label: 'הסתיימה', cls: 'badge-grey' };
+  if (g.start_date && g.start_date > today) return { key: 'soon', label: 'טרם התחילה', cls: 'badge-sun' };
+  return { key: 'active', label: 'פעילה', cls: 'badge-sage' };
+};
 export const timeRange = s => ltr(`${fmtTime(s.starts_at)}–${endTime(s)}`);
 export const nis = n => `${esc(n)} ₪`;
 // 050-1234567 → 972501234567

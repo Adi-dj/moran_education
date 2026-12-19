@@ -37,6 +37,11 @@ python3 -m http.server 8765
    update public.profiles set role = 'admin', status = 'approved' where email = 'המייל של מורן';
    ```
 
+### עדכונים למסד נתונים קיים
+
+כשמוסיפים יכולות, קובץ העדכון נמצא בתיקייה `supabase/migrations/`. מריצים כל קובץ פעם אחת ב-SQL Editor, לפי הסדר.
+(`schema.sql` כבר כולל את כל העדכונים, למקרה של פרויקט חדש.)
+
 ## פרסום ב-GitHub Pages
 
 Settings → Pages → Source: Deploy from a branch → `main` / root.

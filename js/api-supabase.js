@@ -77,6 +77,7 @@ export const api = {
     return ok(await sb.from('children').select('*').eq('parent_id', await uid()).order('created_at'));
   },
   async addChild(c) { ok(await sb.from('children').insert({ ...c, parent_id: await uid() })); },
+  async updateChild(id, c) { ok(await sb.from('children').update(c).eq('id', id)); },
   async updateProfile(p) { ok(await sb.from('profiles').update(p).eq('id', await uid())); },
   async availableSlots(from, to) {
     return ok(await sb.rpc('available_slots', { p_from: from.toISOString(), p_to: to.toISOString() }));
@@ -96,10 +97,6 @@ export const api = {
   async myMemberships() {
     return ok(await sb.from('group_members').select('*, child:children(*)').order('created_at'));
   },
-  async joinGroup(groupId, childId) {
-    ok(await sb.from('group_members').insert({ group_id: groupId, child_id: childId, status: 'pending' }));
-  },
-  async leaveGroup(memberId) { ok(await sb.from('group_members').delete().eq('id', memberId)); },
   async groupPosts(groupId) {
     return ok(await sb.from('group_posts').select('*').eq('group_id', groupId).order('created_at', { ascending: false }));
   },
@@ -110,7 +107,7 @@ export const api = {
   },
   async setParentStatus(id, status) { ok(await sb.from('profiles').update({ status }).eq('id', id)); },
   async allChildren() {
-    return ok(await sb.from('children').select('*, parent:profiles(full_name, phone, status)').order('name'));
+    return ok(await sb.from('children').select('*, parent:profiles(full_name, phone, status, role)').order('name'));
   },
   async slotsRange(from, to) {
     return ok(await sb.from('slots')
@@ -133,9 +130,16 @@ export const api = {
     else ok(await sb.from('groups').insert(g));
   },
   async deleteGroup(id) { ok(await sb.from('groups').delete().eq('id', id)); },
+  async allMemberships() { return ok(await sb.from('group_members').select('*, group:groups(id, name, start_date, end_date)')); },
+  // תלמיד שמורן מוסיפה בעצמה: משויך לחשבון שלה, עם פרטי איש קשר
+  async adminAddChild(c) {
+    const r = ok(await sb.from('children').insert({ ...c, parent_id: await uid() }).select().single());
+    return r;
+  },
+  async deleteChild(id) { ok(await sb.from('children').delete().eq('id', id)); },
   async groupMembers(groupId) {
     return ok(await sb.from('group_members')
-      .select('*, child:children(*, parent:profiles(full_name, phone))').eq('group_id', groupId).order('created_at'));
+      .select('*, child:children(*, parent:profiles(full_name, phone, role))').eq('group_id', groupId).order('created_at'));
   },
   async addGroupMember(groupId, childId) {
     ok(await sb.from('group_members').insert({ group_id: groupId, child_id: childId, status: 'approved' }));

@@ -2,6 +2,7 @@ import { api } from './api.js';
 import {
   $, $$, esc, paragraphs, ICONS, iconKey, articleIcon, guard, tabs, toast, modal, confirmBox, run, formData,
   fmtDay, fmtDate, fmtShort, fmtTime, endTime, timeRange, ltr, nis, waPhone, siteUrl, startOfWeek, addDays, isoDate, DAYS, PAYMENT,
+  groupDates, groupState,
 } from './ui.js';
 
 await guard('admin');
@@ -12,10 +13,11 @@ let weekStart = startOfWeek();
 let payFilter = 'open';
 let noteKid = null;
 let allKids = [];
+let groupFilter = 'current';
 
 const loaders = {
   calendar: renderWeek, parents: renderParents, payments: renderPayments,
-  notes: renderNotesTab, groups: renderGroups, articles: renderArticles, settings: renderSettings,
+  notes: renderNotesTab, students: renderStudents, groups: renderGroups, articles: renderArticles, settings: renderSettings,
 };
 tabs(name => Promise.resolve().then(() => loaders[name]?.()).catch(e => toast(e.message, 'err')));
 refreshCounts();
@@ -304,28 +306,157 @@ function waLink(n) {
   return `https://wa.me/${waPhone(kid?.parent?.phone)}?text=${encodeURIComponent(text)}`;
 }
 
+// ================= תלמידים =================
+
+$('#new-student').onclick = () => studentModal();
+['#student-search', '#student-group', '#student-city'].forEach(sel => $(sel).oninput = () => renderStudents(true));
+
+let studentsCache = null;
+const kidContact = k => k.parent?.role === 'admin'
+  ? { name: k.contact_name, phone: k.contact_phone, own: true }
+  : { name: k.parent?.full_name, phone: k.parent?.phone, own: false };
+
+async function loadStudents() {
+  const [kids, memberships, groups] = await Promise.all([api.allChildren(), api.allMemberships(), api.groups()]);
+  const byKid = {};
+  memberships.forEach(m => (byKid[m.child_id] ||= []).push(m));
+  return { kids, groups, byKid };
+}
+
+async function renderStudents(keepData) {
+  if (!keepData || !studentsCache) studentsCache = await loadStudents();
+  const { kids, groups, byKid } = studentsCache;
+
+  // מסננים (נבנים מחדש רק כשהנתונים נטענים)
+  if (!keepData) {
+    const gSel = $('#student-group'), cSel = $('#student-city');
+    const gv = gSel.value, cv = cSel.value;
+    gSel.innerHTML = `<option value="">כל הקבוצות</option><option value="none">בלי קבוצה</option>` +
+      groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+    const cities = [...new Set(kids.map(k => (k.city || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+    cSel.innerHTML = `<option value="">כל הישובים</option>` + cities.map(c => `<option>${esc(c)}</option>`).join('');
+    gSel.value = gv; cSel.value = cv;
+  }
+  const q = $('#student-search').value.trim(), gf = $('#student-group').value, cf = $('#student-city').value;
+  const list = kids.filter(k => {
+    const mem = byKid[k.id] || [];
+    if (gf === 'none' && mem.length) return false;
+    if (gf && gf !== 'none' && !mem.some(m => m.group_id === gf)) return false;
+    if (cf && (k.city || '').trim() !== cf) return false;
+    const c = kidContact(k);
+    return !q || [k.name, k.grade, k.city, k.school, c.name, c.phone].some(x => (x || '').includes(q));
+  });
+  $('#student-count').textContent = `${list.length} תלמידים`;
+
+  $('#students').innerHTML = list.length ? `<div class="table-wrap"><table class="table">
+    <thead><tr><th>שם</th><th>גן / כיתה</th><th>ישוב</th><th>בית ספר / גן</th><th>הורה / איש קשר</th><th>קבוצות</th><th></th></tr></thead>
+    <tbody>${list.map(k => {
+      const c = kidContact(k);
+      const mem = byKid[k.id] || [];
+      return `<tr>
+        <td><b>${esc(k.name)}</b></td>
+        <td>${esc(k.grade || '')}</td>
+        <td>${esc(k.city || '')}</td>
+        <td>${esc(k.school || '')}</td>
+        <td>${esc(c.name || '')}${c.phone ? `<br><a class="small" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ''}${c.own ? '<br><span class="muted small">נוסף/ה על ידך</span>' : ''}</td>
+        <td>${mem.map(m => `<span class="badge ${groupState(m.group || {}).key === 'done' ? 'badge-grey' : 'badge-blue'}">${esc(m.group?.name || '')}</span>`).join('') || '<span class="muted small">—</span>'}</td>
+        <td><div class="btn-row" style="flex-wrap:nowrap"><button class="btn btn-xs" data-edit-kid="${k.id}">עריכה</button>
+          ${c.own ? '' : `<button class="btn btn-xs btn-ghost" data-kid-notes="${k.id}">סיכומים</button>`}</div></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`
+    : `<div class="empty">${kids.length ? 'אין תלמידים שמתאימים לחיפוש.' : 'עוד אין תלמידים. הורים שנרשמים באתר יופיעו כאן, ואפשר גם להוסיף תלמיד/ה בעצמך.'}</div>`;
+
+  $$('#students [data-edit-kid]').forEach(b => b.onclick = () => studentModal(kids.find(k => k.id === b.dataset.editKid)));
+  $$('#students [data-kid-notes]').forEach(b => b.onclick = () => { noteKid = b.dataset.kidNotes; $('[data-tab=notes]').click(); });
+}
+
+// עריכת תלמיד/ה או הוספת תלמיד/ה חדש/ה (בלי חשבון הורה). אפשר לבחור קבוצות ישירות.
+async function studentModal(k = {}, presetGroup = null) {
+  const { groups, byKid } = studentsCache || await loadStudents();
+  const isNew = !k.id;
+  const own = isNew || k.parent?.role === 'admin';
+  const current = new Set((byKid[k.id] || []).map(m => m.group_id));
+  if (presetGroup) current.add(presetGroup);
+  const openGroups = groups.filter(g => groupState(g).key !== 'done' || current.has(g.id));
+
+  return new Promise(resolve => modal({
+    title: isNew ? 'תלמיד/ה חדש/ה' : `עריכה: ${k.name}`,
+    body: `<form class="form" id="kid-edit">
+      <div class="form-row">
+        <label>שם<input name="name" value="${esc(k.name)}" required></label>
+        <label>גן / כיתה<input name="grade" value="${esc(k.grade)}"></label>
+      </div>
+      <div class="form-row">
+        <label>ישוב<input name="city" value="${esc(k.city)}" required></label>
+        <label>בית ספר / גן<input name="school" value="${esc(k.school)}" required></label>
+      </div>
+      ${own ? `<div class="form-row">
+        <label>שם ההורה / איש קשר<input name="contact_name" value="${esc(k.contact_name)}"></label>
+        <label>טלפון<input name="contact_phone" type="tel" value="${esc(k.contact_phone)}"></label>
+      </div>` : `<p class="muted small" style="margin:0">הורה: ${esc(k.parent?.full_name)} · ${esc(k.parent?.phone)}</p>`}
+      <label>הערות <span class="hint">רק את רואה</span><textarea name="notes" style="min-height:70px">${esc(k.notes)}</textarea></label>
+      ${openGroups.length ? `<div><span class="field-label">קבוצות</span>
+        ${openGroups.map(g => `<label class="inline"><input type="checkbox" name="g_${g.id}" ${current.has(g.id) ? 'checked' : ''}> ${esc(g.name)} <span class="muted small">${groupDates(g)}</span></label>`).join('')}</div>` : ''}
+    </form>`,
+    actions: [
+      { label: 'שמירה', onClick: async el => {
+        const form = $('#kid-edit', el);
+        if (!form.reportValidity()) return false;
+        const f = formData(form);
+        const data = { name: f.name.trim(), grade: f.grade.trim() || null, city: f.city.trim(), school: f.school.trim(), notes: f.notes.trim() || null };
+        if (own) Object.assign(data, { contact_name: f.contact_name.trim() || null, contact_phone: f.contact_phone.trim() || null });
+        let kid = k;
+        if (isNew) kid = await api.adminAddChild(data); else await api.updateChild(k.id, data);
+        const mem = byKid[k.id] || [];
+        for (const g of openGroups) {
+          const want = !!f[`g_${g.id}`], has = mem.find(m => m.group_id === g.id);
+          if (want && !has) await api.addGroupMember(g.id, kid.id);
+          if (!want && has) await api.removeMember(has.id);
+        }
+        toast(isNew ? 'התלמיד/ה נוסף/ה' : 'נשמר');
+        studentsCache = null; renderStudents(); renderGroups(); resolve(true);
+      } },
+      ...(!isNew && own ? [{ label: 'מחיקה', cls: 'btn-danger', onClick: async () => {
+        if (!await confirmBox(`למחוק את ${k.name}? גם השיוך לקבוצות יימחק.`, 'מחיקה')) return false;
+        await api.deleteChild(k.id); toast('נמחק'); studentsCache = null; renderStudents(); renderGroups(); resolve(true);
+      } }] : []),
+      { label: 'ביטול', cls: 'btn-ghost', onClick: () => resolve(false) },
+    ],
+  }));
+}
+
 // ================= קבוצות =================
+// רק מורן פותחת קבוצות, קובעת להן תאריך התחלה וסיום ומצרפת תלמידים.
 
 $('#new-group').onclick = () => groupModal();
+$$('#group-filter [data-gf]').forEach(b => b.onclick = () => {
+  groupFilter = b.dataset.gf;
+  $$('#group-filter [data-gf]').forEach(x => x.classList.toggle('active', x === b));
+  renderGroups();
+});
 
 async function renderGroups() {
-  const groups = await api.groups();
+  const all = await api.groups();
+  const order = { active: 0, soon: 1, done: 2 };
+  const groups = all
+    .filter(g => groupFilter === 'all' || (groupFilter === 'done') === (groupState(g).key === 'done'))
+    .sort((a, b) => order[groupState(a).key] - order[groupState(b).key] || (a.start_date || '').localeCompare(b.start_date || ''));
   const data = await Promise.all(groups.map(async g => ({ g, members: await api.groupMembers(g.id), posts: await api.groupPosts(g.id) })));
   $('#groups').innerHTML = data.length ? `<div class="cards">${data.map(({ g, members, posts }) => {
-    const approved = members.filter(m => m.status === 'approved').length;
-    const pending = members.filter(m => m.status === 'pending').length;
+    const st = groupState(g);
     return `<article class="card">
-      <div class="note-head"><h3 style="margin:0">${esc(g.name)}</h3>
-        <span class="badge ${g.is_open ? 'badge-sage' : 'badge-grey'}">${g.is_open ? 'פתוחה להרשמה' : 'סגורה'}</span></div>
-      ${g.schedule_text ? `<p class="muted" style="margin:.3rem 0">🗓️ ${esc(g.schedule_text)}</p>` : ''}
-      <p>${approved}${g.capacity ? `/${g.capacity}` : ''} משתתפים${pending ? ` · <b>${pending} ממתינים לאישור</b>` : ''} · ${posts.length} עדכונים</p>
-      <div class="btn-row"><button class="btn btn-sm" data-open="${g.id}">ניהול הקבוצה</button>
+      <div class="note-head"><h3 style="margin:0">${esc(g.name)}</h3><span class="badge ${st.cls}">${st.label}</span></div>
+      ${groupDates(g) ? `<p class="muted" style="margin:.3rem 0">${groupDates(g)}</p>` : '<p class="muted small" style="margin:.3rem 0">לא נקבעו תאריכים</p>'}
+      ${g.schedule_text ? `<p class="muted" style="margin:.3rem 0">${esc(g.schedule_text)}</p>` : ''}
+      <p style="margin:.6rem 0 .3rem"><b>${members.length}${g.capacity ? `/${g.capacity}` : ''} תלמידים</b> · ${posts.length} עדכונים</p>
+      <div style="margin-bottom:.8rem">${members.map(m => `<span class="badge badge-blue">${esc(m.child?.name)}</span>`).join(' ') || '<span class="muted small">עוד אין תלמידים בקבוצה</span>'}</div>
+      <div class="btn-row"><button class="btn btn-sm" data-open="${g.id}">תלמידים ועדכונים</button>
         <button class="btn btn-sm btn-ghost" data-edit="${g.id}">עריכה</button></div>
     </article>`;
-  }).join('')}</div>` : '<div class="empty">עוד אין קבוצות. אפשר ליצור את הראשונה.</div>';
+  }).join('')}</div>` : `<div class="empty">${all.length ? 'אין קבוצות בתצוגה הזו.' : 'עוד אין קבוצות. אפשר ליצור את הראשונה.'}</div>`;
 
-  $$('#groups [data-open]').forEach(b => b.onclick = () => groupManage(groups.find(g => g.id === b.dataset.open)));
-  $$('#groups [data-edit]').forEach(b => b.onclick = () => groupModal(groups.find(g => g.id === b.dataset.edit)));
+  $$('#groups [data-open]').forEach(b => b.onclick = () => groupManage(all.find(g => g.id === b.dataset.open)));
+  $$('#groups [data-edit]').forEach(b => b.onclick = () => groupModal(all.find(g => g.id === b.dataset.edit)));
 }
 
 function groupModal(g = {}) {
@@ -333,24 +464,27 @@ function groupModal(g = {}) {
     title: g.id ? 'עריכת קבוצה' : 'קבוצה חדשה',
     body: `<form class="form" id="group-form">
       <label>שם הקבוצה<input name="name" value="${esc(g.name)}" required></label>
-      <label>מועד קבוע<input name="schedule_text" value="${esc(g.schedule_text)}" placeholder="למשל: ימי שלישי 16:00–17:00"></label>
-      <label>תיאור<textarea name="description" style="min-height:90px">${esc(g.description)}</textarea></label>
       <div class="form-row">
-        <label>מספר מקומות<input type="number" name="capacity" min="1" value="${esc(g.capacity ?? 4)}"></label>
-        <label class="inline" style="align-self:end"><input type="checkbox" name="is_open" ${g.is_open !== false ? 'checked' : ''}> פתוחה להרשמה</label>
+        <label>תאריך התחלה<input type="date" name="start_date" value="${esc(g.start_date)}" required></label>
+        <label>תאריך סיום<input type="date" name="end_date" value="${esc(g.end_date)}" required></label>
       </div>
+      <label>מועד קבוע<input name="schedule_text" value="${esc(g.schedule_text)}" placeholder="למשל: ימי שלישי 16:00–17:00"></label>
+      <label>תיאור <span class="hint">ההורים של התלמידים בקבוצה יראו אותו</span><textarea name="description" style="min-height:90px">${esc(g.description)}</textarea></label>
+      <label>מספר מקומות <span class="hint">לא חובה</span><input type="number" name="capacity" min="1" value="${esc(g.capacity ?? '')}"></label>
     </form>`,
     actions: [
       { label: 'שמירה', onClick: async el => {
         const form = $('#group-form', el);
         if (!form.reportValidity()) return false;
         const f = formData(form);
-        await api.saveGroup({ ...(g.id ? { id: g.id } : {}), name: f.name.trim(), schedule_text: f.schedule_text.trim(), description: f.description.trim(), capacity: +f.capacity || null, is_open: !!f.is_open });
-        toast('נשמר'); renderGroups();
+        if (f.end_date < f.start_date) { toast('תאריך הסיום לפני תאריך ההתחלה', 'err'); return false; }
+        await api.saveGroup({ ...(g.id ? { id: g.id } : {}), name: f.name.trim(), start_date: f.start_date, end_date: f.end_date,
+          schedule_text: f.schedule_text.trim() || null, description: f.description.trim() || null, capacity: +f.capacity || null, is_open: false });
+        toast('נשמר'); studentsCache = null; renderGroups();
       } },
       ...(g.id ? [{ label: 'מחיקת הקבוצה', cls: 'btn-danger', onClick: async () => {
-        if (!await confirmBox('למחוק את הקבוצה, כולל כל העדכונים שפורסמו בה?', 'מחיקה')) return false;
-        await api.deleteGroup(g.id); toast('הקבוצה נמחקה'); renderGroups();
+        if (!await confirmBox('למחוק את הקבוצה, כולל כל העדכונים שפורסמו בה? התלמידים עצמם לא יימחקו.', 'מחיקה')) return false;
+        await api.deleteGroup(g.id); toast('הקבוצה נמחקה'); studentsCache = null; renderGroups();
       } }] : []),
       { label: 'ביטול', cls: 'btn-ghost' },
     ],
@@ -360,18 +494,28 @@ function groupModal(g = {}) {
 async function groupManage(g) {
   const [members, posts, kids] = await Promise.all([api.groupMembers(g.id), api.groupPosts(g.id), api.allChildren()]);
   const outside = kids.filter(k => !members.some(m => m.child_id === k.id));
+  const full = g.capacity && members.length >= g.capacity;
   const m = modal({
     title: g.name, wide: true,
     body: `
-      <h4>משתתפים</h4>
-      <div class="list">${members.map(x => `<div class="row">
-        <div class="row-main"><b>${esc(x.child?.name)}</b><span class="muted small">${esc(x.child?.parent?.full_name)} · ${esc(x.child?.parent?.phone)}</span></div>
-        <div class="btn-row">${x.status === 'pending'
-          ? `<span class="badge badge-sun">ממתין</span><button class="btn btn-xs btn-sage" data-approve="${x.id}">אישור</button>`
-          : '<span class="badge badge-sage">בקבוצה</span>'}
-          <button class="btn-link small" data-remove="${x.id}">הסרה</button></div></div>`).join('') || '<p class="muted">אין עדיין משתתפים.</p>'}</div>
-      ${outside.length ? `<div class="btn-row" style="margin-top:.8rem"><select id="add-member" style="width:auto">${outside.map(k => `<option value="${k.id}">${esc(k.name)} (${esc(k.parent?.full_name)})</option>`).join('')}</select>
-        <button class="btn btn-sm btn-ghost" id="add-member-btn">הוספה לקבוצה</button></div>` : ''}
+      <p class="muted" style="margin-top:0">${groupDates(g)}${g.schedule_text ? ` · ${esc(g.schedule_text)}` : ''}</p>
+      <h4>תלמידים בקבוצה (${members.length}${g.capacity ? `/${g.capacity}` : ''})</h4>
+      <div class="list">${members.map(x => {
+        const c = x.child || {};
+        const contact = kidContact({ ...c, parent: c.parent });
+        return `<div class="row">
+        <div class="row-main"><b>${esc(c.name)}</b>
+          <span class="muted small">${[c.grade, c.city, c.school].filter(Boolean).map(esc).join(' · ')}</span>
+          <span class="muted small">${esc(contact.name || '')}${contact.phone ? ` · ${esc(contact.phone)}` : ''}</span></div>
+        <div class="btn-row">${x.status === 'pending' ? `<button class="btn btn-xs btn-sage" data-approve="${x.id}">אישור</button>` : ''}
+          <button class="btn-link small" data-remove="${x.id}">הסרה מהקבוצה</button></div></div>`;
+      }).join('') || '<p class="muted">עוד אין תלמידים בקבוצה.</p>'}</div>
+      ${full ? '<p class="muted small">הקבוצה מלאה לפי מספר המקומות שהגדרת. אפשר להוסיף בכל זאת.</p>' : ''}
+      <div class="btn-row" style="margin-top:.8rem">
+        ${outside.length ? `<select id="add-member" style="width:auto">${outside.map(k => `<option value="${k.id}">${esc(k.name)}${k.city ? ` · ${esc(k.city)}` : ''}${k.school ? ` · ${esc(k.school)}` : ''}</option>`).join('')}</select>
+        <button class="btn btn-sm btn-ghost" id="add-member-btn">הוספה לקבוצה</button>` : ''}
+        <button class="btn btn-sm btn-sage" id="new-member-btn">+ תלמיד/ה חדש/ה לקבוצה</button>
+      </div>
 
       <h4 style="margin-top:1.6rem">פרסום עדכון לקבוצה</h4>
       <form class="form" id="post-form">
@@ -385,13 +529,14 @@ async function groupManage(g) {
         <span class="muted small">${fmtDate(p.created_at)} <button class="btn-link small" data-delpost="${p.id}">מחיקה</button></span></div>
         <div class="note-body">${paragraphs(p.content)}</div></div>`).join('') || '<p class="muted">עוד לא פורסמו עדכונים.</p>'}</div>`,
   });
-  const reopen = () => { m.close(); groupManage(g); renderGroups(); };
+  const reopen = () => { m.close(); studentsCache = null; groupManage(g); renderGroups(); };
   $$('[data-approve]', m.el).forEach(b => b.onclick = async () => { await run(() => api.setMemberStatus(b.dataset.approve, 'approved'), 'אושר'); reopen(); });
   $$('[data-remove]', m.el).forEach(b => b.onclick = async () => {
-    if (!await confirmBox('להסיר מהקבוצה?', 'הסרה')) return;
-    await run(() => api.removeMember(b.dataset.remove), 'הוסר'); reopen();
+    if (!await confirmBox('להסיר את התלמיד/ה מהקבוצה?', 'הסרה')) return;
+    await run(() => api.removeMember(b.dataset.remove), 'הוסר/ה מהקבוצה'); reopen();
   });
-  $('#add-member-btn', m.el)?.addEventListener('click', async () => { await run(() => api.addGroupMember(g.id, $('#add-member', m.el).value), 'נוסף לקבוצה'); reopen(); });
+  $('#add-member-btn', m.el)?.addEventListener('click', async () => { await run(() => api.addGroupMember(g.id, $('#add-member', m.el).value), 'נוסף/ה לקבוצה'); reopen(); });
+  $('#new-member-btn', m.el).onclick = async () => { m.close(); studentsCache = null; await studentModal({}, g.id); groupManage(g); };
   $$('[data-delpost]', m.el).forEach(b => b.onclick = async () => {
     if (!await confirmBox('למחוק את העדכון?', 'מחיקה')) return;
     await run(() => api.deleteGroupPost(b.dataset.delpost), 'נמחק'); reopen();
