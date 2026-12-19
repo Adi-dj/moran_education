@@ -222,12 +222,12 @@ async function renderPayments() {
     <div class="table-wrap"><table class="table">
       <thead><tr><th>מועד</th><th>ילד/ה</th><th>הורה</th><th>סכום</th><th>סטטוס</th><th></th></tr></thead>
       <tbody>${list.map(b => `<tr>
-        <td>${fmtShort(b.slot.starts_at)} ${fmtTime(b.slot.starts_at)}</td>
-        <td>${esc(b.child?.name)}</td>
-        <td>${esc(b.parent?.full_name)}<br><a class="small" href="tel:${esc(b.parent?.phone)}">${esc(b.parent?.phone)}</a></td>
-        <td>${b.price ? nis(b.price) : ''}</td>
-        <td><span class="badge ${PAYMENT[b.payment_status].cls}">${PAYMENT[b.payment_status].label}</span></td>
-        <td>${b.payment_status !== 'confirmed'
+        <td data-label="מועד">${fmtShort(b.slot.starts_at)} ${fmtTime(b.slot.starts_at)}</td>
+        <td data-label="ילד/ה">${esc(b.child?.name)}</td>
+        <td data-label="הורה">${esc(b.parent?.full_name)}<br><a class="small" href="tel:${esc(b.parent?.phone)}">${esc(b.parent?.phone)}</a></td>
+        <td data-label="סכום">${b.price ? nis(b.price) : ''}</td>
+        <td data-label="סטטוס"><span class="badge ${PAYMENT[b.payment_status].cls}">${PAYMENT[b.payment_status].label}</span></td>
+        <td class="td-actions">${b.payment_status !== 'confirmed'
           ? `<button class="btn btn-xs btn-sage" data-pay="${b.id}" data-to="confirmed">אישור תשלום</button>`
           : `<button class="btn-link small" data-pay="${b.id}" data-to="unpaid">ביטול אישור</button>`}</td>
       </tr>`).join('')}</tbody>
@@ -354,13 +354,13 @@ async function renderStudents(keepData) {
       const c = kidContact(k);
       const mem = byKid[k.id] || [];
       return `<tr>
-        <td><b>${esc(k.name)}</b></td>
-        <td>${esc(k.grade || '')}</td>
-        <td>${esc(k.city || '')}</td>
-        <td>${esc(k.school || '')}</td>
-        <td>${esc(c.name || '')}${c.phone ? `<br><a class="small" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ''}${c.own ? '<br><span class="muted small">נוסף/ה על ידך</span>' : ''}</td>
-        <td>${mem.map(m => `<span class="badge ${groupState(m.group || {}).key === 'done' ? 'badge-grey' : 'badge-blue'}">${esc(m.group?.name || '')}</span>`).join('') || '<span class="muted small">—</span>'}</td>
-        <td><div class="btn-row" style="flex-wrap:nowrap"><button class="btn btn-xs" data-edit-kid="${k.id}">עריכה</button>
+        <td class="td-title"><b>${esc(k.name)}</b></td>
+        <td data-label="גן / כיתה">${esc(k.grade || '')}</td>
+        <td data-label="ישוב">${esc(k.city || '')}</td>
+        <td data-label="בית ספר / גן">${esc(k.school || '')}</td>
+        <td data-label="הורה / איש קשר">${esc(c.name || '')}${c.phone ? `<br><a class="small" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ''}${c.own ? '<br><span class="muted small">נוסף/ה על ידך</span>' : ''}</td>
+        <td data-label="קבוצות">${mem.map(m => `<span class="badge ${groupState(m.group || {}).key === 'done' ? 'badge-grey' : 'badge-blue'}">${esc(m.group?.name || '')}</span>`).join('') || '<span class="muted small">—</span>'}</td>
+        <td class="td-actions"><div class="btn-row" style="flex-wrap:nowrap"><button class="btn btn-xs" data-edit-kid="${k.id}">עריכה</button>
           ${c.own ? '' : `<button class="btn btn-xs btn-ghost" data-kid-notes="${k.id}">סיכומים</button>`}</div></td>
       </tr>`;
     }).join('')}</tbody></table></div>`

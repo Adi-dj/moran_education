@@ -1,5 +1,12 @@
 import { api } from './api.js';
 
+// כשפותחים את האתר כאפליקציה ממסך הבית (אייפון/אנדרואיד) תמיד מתחילים בדף הבית
+const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+if (standalone && !sessionStorage.getItem('app_started')) {
+  sessionStorage.setItem('app_started', '1');
+  if (!/(\/|index\.html)$/.test(location.pathname)) location.replace('index.html');
+}
+
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 

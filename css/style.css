@@ -24,7 +24,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; overflow-wrap: break-word; }
 body {
   margin: 0; font-family: var(--body); font-size: 18px; line-height: 1.65;
   color: var(--ink); background: var(--cream); direction: rtl;
@@ -286,9 +287,24 @@ table.table { width: 100%; border-collapse: collapse; background: var(--white); 
 .homework b { display: block; font-size: .9rem; }
 
 @media (max-width: 640px) {
-  .tabs { flex-wrap: nowrap; overflow-x: auto; border-radius: 18px; width: 100%; }
-  .tabs button { white-space: nowrap; }
+  /* לשוניות: עוברות שורה במקום לגלוש מחוץ למסך */
+  .tabs { flex-wrap: wrap; justify-content: center; border-radius: 18px; width: 100%; gap: .25rem; }
+  .tabs button { padding: .45em .85em; font-size: .95rem; }
   .day.empty-day { display: none; }
+  .week-nav { gap: .4rem; max-width: 100%; }
+  .week-nav b { min-width: 0; flex: 1; white-space: nowrap; }
+  .panel-head > * { min-width: 0; max-width: 100%; }
+  /* טבלאות: כל שורה הופכת לכרטיס, עם שם השדה מעל הערך */
+  .table-wrap { overflow: visible; background: none; box-shadow: none; border: 0; border-radius: 0; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table thead { display: none; }
+  .table tr { background: var(--white); border-radius: 16px; box-shadow: var(--shadow); padding: .8rem 1rem; margin-bottom: .8rem; }
+  .table td { border: 0; padding: .3rem 0; }
+  .table td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .table td:empty { display: none; }
+  .table .td-title { font-size: 1.1rem; padding-top: 0; }
+  .table .td-actions { padding-top: .6rem; }
+  .table .td-actions .btn-row { flex-wrap: wrap !important; }
 }
 
 /* ילד נוסף בטופס ההרשמה */
